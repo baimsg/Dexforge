@@ -1,0 +1,213 @@
+[versions]
+#插件版本
+agp = "9.2.1"
+
+androidx_composeBom = "2026.06.01"
+
+ksp = "2.3.7"
+kotlin = "2.3.21"
+java = "21"
+androidDesugarJdkLibs = "2.1.5"
+
+androidx_core = "1.19.0"
+androidx_activity = "1.13.0"
+androidx_fragment = "1.8.9"
+androidx_appcompat = "1.7.1"
+androidx_splashscreen = "1.2.0"
+androidx_palette = "1.0.0"
+
+androidx_composeMaterial3Adaptive = "1.3.0-rc01"
+androidx_navigation3 = "1.1.4"
+androidx_navigationevent = "1.1.2"
+androidx_lifecycle = "2.11.0"
+androidx_datastore = "1.2.1"
+androidx_room = "2.8.4"
+androidx_paging = "3.5.0"
+
+haze = "1.7.2"
+coil = "3.5.0"
+
+koin = "4.2.2"
+koin-compiler = "1.0.2"
+
+kotlinxCoroutines = "1.11.0"
+kotlinxDatetime = "0.8.0"
+kotlinxSerialization = "1.11.0"
+kavaref = "1.1.0"
+
+ktor = "3.5.1"
+rikka_refine = "4.4.0"
+libsu = "6.0.0"
+smali = "3.0.9"
+licensee = "1.14.1"
+material3 = "1.4.0"
+
+
+[libraries]
+android-gradlePlugin = { group = "com.android.tools.build", name = "gradle", version.ref = "agp" }
+kotlin-gradlePlugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }
+ksp-GradlePlugin = { module = "com.google.devtools.ksp:com.google.devtools.ksp.gradle.plugin", version.ref = "ksp" }
+kotlin-serialization-gradlePlugin = { module = "org.jetbrains.kotlin:kotlin-serialization", version.ref = "kotlin" }
+compose-compiler-gradlePlugin = { module = "org.jetbrains.kotlin:compose-compiler-gradle-plugin", version.ref = "kotlin" }
+room-GradlePlugin = { group = "androidx.room", name = "room-gradle-plugin", version.ref = "androidx_room" }
+licensee-GradlePlugin = { module = "app.cash.licensee:licensee-gradle-plugin", version.ref = "licensee" }
+koin-compiler-gradlePlugin = { module = "io.insert-koin:koin-compiler-gradle-plugin", version.ref = "koin-compiler" }
+rikka-refine-gradlePlugin = { module = "dev.rikka.tools.refine:gradle-plugin", version.ref = "rikka_refine" }
+
+androidDesugarJdkLibs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "androidDesugarJdkLibs" }
+
+#Core
+androidx-coreKtx = { module = "androidx.core:core-ktx", version.ref = "androidx_core" }
+androidx-activityCompose = { module = "androidx.activity:activity-compose", version.ref = "androidx_activity" }
+androidx-fragment = { module = "androidx.fragment:fragment", version.ref = "androidx_fragment" }
+androidx-appCompat = { module = "androidx.appcompat:appcompat", version.ref = "androidx_appcompat" }
+androidx-splashScreen = { module = "androidx.core:core-splashscreen", version.ref = "androidx_splashscreen" }
+androidx-paletteKtx = { module = "androidx.palette:palette-ktx", version.ref = "androidx_palette" }
+androidx-window = { module = "androidx.window:window-core", version = "1.5.1" }
+
+# Androidx compose
+androidx-composeBom = { module = "androidx.compose:compose-bom", version.ref = "androidx_composeBom" }
+androidx-composeRuntime = { module = "androidx.compose.runtime:runtime" }
+androidx-composeFoundation = { module = "androidx.compose.foundation:foundation" }
+androidx-composeAnimation = { module = "androidx.compose.animation:animation" }
+androidx-composeUi = { module = "androidx.compose.ui:ui" }
+androidx-composeUiTextGoogleFonts = { module = "androidx.compose.ui:ui-text-google-fonts" }
+androidx-composeUiUtil = { module = "androidx.compose.ui:ui-util" }
+androidx-composeUiTooling = { module = "androidx.compose.ui:ui-tooling" }
+androidx-composeUiToolingPreview = { module = "androidx.compose.ui:ui-tooling-preview" }
+androidx-composeUiTestManifest = { module = "androidx.compose.ui:ui-test-manifest" }
+androidx-composeUiTestJunit4 = { module = "androidx.compose.ui:ui-test-junit4" }
+androidx-composeMaterialIconsCore = { module = "androidx.compose.material:material-icons-core" }
+androidx-composeMaterialIconsExtended = { module = "androidx.compose.material:material-icons-extended" }
+androidx-composeMaterial3 = { module = "androidx.compose.material3:material3", version = "1.5.0-alpha22" }
+androidx-composeMaterial3WindowSize = { module = "androidx.compose.material3:material3-window-size-class" }
+androidx-composeMaterial3Adaptive = { group = "androidx.compose.material3.adaptive", name = "adaptive", version.ref = "androidx_composeMaterial3Adaptive" }
+androidx-composeMaterial3AdaptiveLayout = { group = "androidx.compose.material3.adaptive", name = "adaptive-layout", version.ref = "androidx_composeMaterial3Adaptive" }
+androidx-composeMaterial3AdaptiveNavigation = { group = "androidx.compose.material3.adaptive", name = "adaptive-navigation", version.ref = "androidx_composeMaterial3Adaptive" }
+androidx-composeMaterial3AdaptiveNavigation3 = { group = "androidx.compose.material3.adaptive", name = "adaptive-navigation3", version.ref = "androidx_composeMaterial3Adaptive" }
+androidx-composeAndroidxConstraintLayout = { module = "androidx.constraintlayout:constraintlayout-compose", version = "1.1.1" }
+
+# Androidx navigation3
+androidx-navigation3Runtime = { group = "androidx.navigation3", name = "navigation3-runtime", version.ref = "androidx_navigation3" }
+androidx-navigation3Ui = { group = "androidx.navigation3", name = "navigation3-ui", version.ref = "androidx_navigation3" }
+navigation3-resultstate = { group = "io.github.irgaly.navigation3.resultstate", name = "resultstate", version = "1.2.0" }
+
+androidx-navigationevent = { group = "androidx.navigationevent", name = "navigationevent", version.ref = "androidx_navigationevent" }
+
+# Androidx lifecycle
+androidx-LifecycleViewmodelCompose = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "androidx_lifecycle" }
+androidx-LifecycleViewmodelSavedstate = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-savedstate", version.ref = "androidx_lifecycle" }
+androidx-LifecycleViewmodelNavigation3 = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-navigation3", version.ref = "androidx_lifecycle" }
+androidx-lifecycleProcess = { group = "androidx.lifecycle", name = "lifecycle-process", version.ref = "androidx_lifecycle" }
+androidx-lifecycleService = { group = "androidx.lifecycle", name = "lifecycle-service", version.ref = "androidx_lifecycle" }
+
+# Androidx datastore
+androidx-datastore = { module = "androidx.datastore:datastore", version.ref = "androidx_datastore" }
+androidx-datastorePreferences = { module = "androidx.datastore:datastore-preferences", version.ref = "androidx_datastore" }
+
+#Androidx Room
+androidx-roomRuntime = { module = "androidx.room:room-runtime", version.ref = "androidx_room" }
+androidx-roomCompiler = { module = "androidx.room:room-compiler", version.ref = "androidx_room" }
+androidx-roomPaging = { module = "androidx.room:room-paging", version.ref = "androidx_room" }
+
+#Androidx Paging
+androidx-pagingRuntime = { group = "androidx.paging", name = "paging-runtime", version.ref = "androidx_paging" }
+androidx-pagingCommon = { group = "androidx.paging", name = "paging-common", version.ref = "androidx_paging" }
+androidx-pagingCompose = { group = "androidx.paging", name = "paging-compose", version.ref = "androidx_paging" }
+
+haze = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
+haze-materials = { module = "dev.chrisbanes.haze:haze-materials", version.ref = "haze" }
+compose-shimmer = { module = "com.valentinilk.shimmer:compose-shimmer", version = "1.5.0" }
+monet = { module = "com.github.KieronQuinn:MonetCompat", version = "0.4.1" }
+
+coil3-core = { module = "io.coil-kt.coil3:coil-core", version.ref = "coil" }
+coil3-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
+coil3-networkKtor3 = { module = "io.coil-kt.coil3:coil-network-ktor3", version.ref = "coil" }
+coil3-svg = { module = "io.coil-kt.coil3:coil-svg", version.ref = "coil" }
+coil3-gif = { module = "io.coil-kt.coil3:coil-gif", version.ref = "coil" }
+coil3-video = { module = "io.coil-kt.coil3:coil-video", version.ref = "coil" }
+
+# Ktor
+ktor-clientCore = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
+ktor-clientWebsockets = { module = "io.ktor:ktor-client-websockets", version.ref = "ktor" }
+ktor-clientOkHttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
+ktor-clientLogging = { module = "io.ktor:ktor-client-logging", version.ref = "ktor" }
+ktor-contentNegotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }
+ktor-kotlinxSerializationJson = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
+
+ktor-serverCore = { module = "io.ktor:ktor-server-core", version.ref = "ktor" }
+ktor-serverNetty = { module = "io.ktor:ktor-server-netty", version.ref = "ktor" }
+ktor-serverWebsockets = { module = "io.ktor:ktor-server-websockets", version.ref = "ktor" }
+
+jsoup = { module = "org.jsoup:jsoup", version = "1.22.2" }
+okIo = { module = "com.squareup.okio:okio", version = "3.17.0" }
+
+
+# 依赖注入
+koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
+koin-compose = { module = "io.insert-koin:koin-compose", version.ref = "koin" }
+koin-annotations = { module = "io.insert-koin:koin-annotations", version.ref = "koin" }
+
+#kotlinx
+kotlinx-coroutinesCore = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
+kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinxDatetime" }
+kotlinx-atomicfu = { module = "org.jetbrains.kotlinx:atomicfu", version = "0.33.0" }
+kotlinx-serializationJson = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
+kotlinx-serializationProtobuf = { module = "org.jetbrains.kotlinx:kotlinx-serialization-protobuf", version.ref = "kotlinxSerialization" }
+
+#Privileged
+libsu-core = { group = "com.github.topjohnwu.libsu", name = "core", version.ref = "libsu" }
+libsu-service = { group = "com.github.topjohnwu.libsu", name = "service", version.ref = "libsu" }
+libsu-nio = { group = "com.github.topjohnwu.libsu", name = "nio", version.ref = "libsu" }
+
+hiddenApiBypass = "org.lsposed.hiddenapibypass:hiddenapibypass:6.1"
+
+rikka-refineAnnotation = { module = "dev.rikka.tools.refine:annotation", version.ref = "rikka_refine" }
+rikka-refineAnnotationProcessor = { module = "dev.rikka.tools.refine:annotation-processor", version.ref = "rikka_refine" }
+rikka-refineRuntime = { module = "dev.rikka.tools.refine:runtime", version.ref = "rikka_refine" }
+
+apache-commonsCompress = "org.apache.commons:commons-compress:1.28.0"
+colormath = { module = "com.github.ajalt.colormath:colormath", version = "3.6.1" }
+leakcanary-android = "com.squareup.leakcanary:leakcanary-android:2.14"
+androidx-material3 = { group = "androidx.compose.material3", name = "material3", version.ref = "material3" }
+
+
+[plugins]
+androidApplication = { id = "com.android.application", version.ref = "agp" }
+androidLibrary = { id = "com.android.library", version.ref = "agp" }
+kotlinJvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kotlinParcelize = { id = "org.jetbrains.kotlin.plugin.parcelize", version.ref = "kotlin" }
+kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+composeCompiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+room = { id = "androidx.room", version.ref = "androidx_room" }
+rikka-refine = { id = "dev.rikka.tools.refine", version.ref = "rikka_refine" }
+poko = { id = "dev.drewhamilton.poko", version = "0.23.1" }
+licensee = { id = "app.cash.licensee", version.ref = "licensee" }
+koin-compiler = { id = "io.insert-koin.compiler.plugin", version.ref = "koin-compiler" }
+
+dexforge-androidApplication = { id = "dexforge.convention.android-application" }
+dexforge-androidLibrary = { id = "dexforge.convention.android-library" }
+dexforge-androidLibraryCompose = { id = "dexforge.convention.android-libraryCompose" }
+dexforge-androidLint = { id = "dexforge.primitive.lint" }
+dexforge-room = { id = "dexforge.primitive.room" }
+dexforge-di = { id = "dexforge.primitive.koin" }
+dexforge-licensee = { id = "dexforge.primitive.licensee" }
+dexforge-compose = { id = "dexforge.primitive.compose" }
+dexforge-rikkaRefin = { id = "dexforge.primitive.rikka-refine" }
+dexforge-androidFeature = { id = "dexforge.convention.android-feature" }
+
+
+
+[bundles]
+plugins = [
+    "android-gradlePlugin",
+    "kotlin-gradlePlugin",
+    "ksp-GradlePlugin",
+    "kotlin-serialization-gradlePlugin",
+    "compose-compiler-gradlePlugin",
+    "room-GradlePlugin",
+    "licensee-GradlePlugin",
+    "koin-compiler-gradlePlugin",
+    "rikka-refine-gradlePlugin"
+]

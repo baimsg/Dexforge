@@ -1,0 +1,73 @@
+rootProject.name = "dexforge"
+
+pluginManagement {
+    repositories {
+        google {
+            content {
+                includeGroupByRegex("com\\.android.*")
+                includeGroupByRegex("com\\.google.*")
+                includeGroupByRegex("androidx.*")
+            }
+        }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+
+    includeBuild("./build-logic")
+}
+
+plugins {
+    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+    id("com.android.settings") version "9.2.1"
+}
+
+
+android {
+    compileSdk {
+        version = release(37)
+    }
+    targetSdk {
+        version = release(37)
+    }
+    minSdk {
+        version = release(24)
+    }
+}
+
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+        maven(url = "https://jitpack.io")
+        mavenLocal()
+    }
+}
+
+enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
+
+include(":core:common")
+
+include(":thirdparty:arsc-lib")
+include(":thirdparty:mutator")
+
+include(":platform:android")
+include(":platform:hidden-api")
+
+include(":data:models")
+include(":data:database")
+include(":data:datastore")
+include(":data:core")
+include(":data:domain")
+
+
+include(":ui:imageloading")
+include(":ui:navigation")
+include(":ui:shared-elements")
+include(":ui:core")
+include(":scaffold")
+
+include(":feature:tutorial")
+
+include(":app:dexforge")

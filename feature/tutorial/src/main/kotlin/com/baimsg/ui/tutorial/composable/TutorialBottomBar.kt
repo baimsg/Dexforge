@@ -1,0 +1,41 @@
+package com.baimsg.ui.tutorial.composable
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import com.baimsg.ui.composable.pager.HorizontalPagerIndicator
+import com.baimsg.ui.composable.themed.TextButton
+import com.baimsg.ui.theme.DexforgeTheme
+import com.baimsg.ui.tutorial.strings.TutorialStrings
+
+@Composable
+internal fun TutorialBottomBar(
+    pagerState: PagerState,
+    pageCount: Int,
+    isLastPage: Boolean,
+    onNextClick: () -> Unit,
+) {
+    Row(
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(DexforgeTheme.dimension.margin),
+    ) {
+        HorizontalPagerIndicator(
+            pagerState = pagerState,
+            activeColor = DexforgeTheme.colorScheme.primary,
+            pageCount = pageCount,
+        )
+        TextButton(text = if (isLastPage) TutorialStrings.Done.asString() else TutorialStrings.Next.asString()) {
+            onNextClick()
+        }
+    }
+}

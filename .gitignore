@@ -1,0 +1,38 @@
+# Gradle
+.gradle
+temp/
+
+# IntelliJ .idea folder
+.idea/
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+gradle.xml
+*.iml
+/local.properties
+
+.DS_Store
+build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+
+# VS Code config
+org.eclipse.buildship.core.prefs
+.classpath
+.project
+bin/
+
+/backup
+/docs
+
+# Sandbox stuff
+_sandbox
+
+# Android Studio captures folder
+captures/
+.kotlin
