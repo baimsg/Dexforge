@@ -25,7 +25,6 @@ public fun PackageInfo.asApp(): AppInfo {
         userId = UserHandleHidden.getUserId(uid),
         sharedUserId = sharedUserId ?: "",
         flags = applicationInfo?.flags ?: 0,
-        hookEnabled = false,
         isInstalled = ApplicationInfoCompat.isInstalled(applicationInfo),
         installedTime = Instant.fromEpochMilliseconds(firstInstallTime),
         lastUpdatedTime = Instant.fromEpochMilliseconds(lastUpdateTime),

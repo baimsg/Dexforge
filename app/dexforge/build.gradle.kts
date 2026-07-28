@@ -11,6 +11,7 @@ android {
 dependencies {
     implementation(projects.data.domain)
 
+    implementation(platform(libs.androidx.composeBom))
     implementation(libs.androidx.activityCompose)
     implementation(libs.androidx.composeUi)
     implementation(libs.androidx.composeUiToolingPreview)

@@ -49,7 +49,4 @@ public abstract class AppInfoDao : BaseDao<AppInfoEntity>() {
     @Query("SELECT COUNT(*) FROM apps")
     abstract override fun observeCount(): Flow<Int>
 
-    @Query("UPDATE apps SET feature_flags = :featureFlags WHERE package_name = :packageName")
-    public abstract fun updateFeatureFlags(packageName: String, featureFlags: Int)
-
 }

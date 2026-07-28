@@ -7,5 +7,7 @@ plugins {
 
 dependencies {
     implementation(platform(libs.androidx.composeBom))
+
+    implementation(libs.androidx.composeRuntime)
     implementation(libs.androidx.composeUiTextGoogleFonts)
 }

@@ -8,6 +8,10 @@ plugins {
 dependencies {
     implementation(projects.data.models)
 
+    implementation(platform(libs.androidx.composeBom))
+
+    implementation(libs.androidx.composeRuntime)
+
     api(libs.androidx.datastore)
     api(libs.androidx.datastorePreferences)
     implementation(libs.kotlinx.serializationProtobuf)
