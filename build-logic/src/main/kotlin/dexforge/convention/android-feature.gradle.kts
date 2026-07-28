@@ -2,7 +2,7 @@ package dexforge.convention
 
 plugins {
     id("dexforge.convention.android-libraryCompose")
-    id("dexforge.primitive.koin")
+    id("dexforge.primitive.metro")
     `kotlinx-serialization`
 }
 

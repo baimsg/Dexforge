@@ -3,16 +3,14 @@ package com.baimsg.domain.interactors
 import com.baimsg.data.licenses.LicenseItem
 import com.baimsg.data.licenses.store.LicensesStore
 import com.baimsg.domain.Interactor
-import org.koin.core.annotation.Factory
-import org.koin.core.annotation.Provided
+import dev.zacsweers.metro.Inject
 
 /**
  * Create by Baimsg on 2025/1/4
  *
  */
-@Factory
+@Inject
 public class FetchLicensesList(
-    @Provided
     private val licensesStore: LicensesStore,
 ) : Interactor<Unit, List<LicenseItem>>() {
 

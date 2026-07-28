@@ -22,7 +22,7 @@ kotlin {
         freeCompilerArgs.add("-Xconsistent-data-class-copy-visibility")
         freeCompilerArgs.add("-Xexpect-actual-classes")
 
-        val warningsAsErrors: String? by project
+        val warningsAsErrors: String? = project.findProperty("warningsAsErrors") as? String
         allWarningsAsErrors.set(warningsAsErrors.toBoolean())
 
         freeCompilerArgs.addAll(
@@ -49,13 +49,9 @@ android {
 
 dependencies {
 
-    if (project.name != "common" || project.path != ":core:common") {
-        implementation(project(":core:common"))
+    if (project.name != "common" || project.path != ":framework:common") {
+        implementation(project(":framework:common"))
     }
-
-    implementation(libs.koin.core)
-    implementation(libs.koin.compose)
-    implementation(libs.koin.annotations)
 
     implementation(libs.kotlinx.atomicfu)
     implementation(libs.kotlinx.datetime)

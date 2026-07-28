@@ -3,36 +3,28 @@ package com.baimsg.domain.observers
 import com.baimsg.common.coroutines.AppCoroutineDispatchers
 import com.baimsg.common.ktx.log.logE
 import com.baimsg.data.apps.AppDataRepository
-import com.baimsg.database.model.isPwa
 import com.baimsg.database.model.isSystemApp
-import com.baimsg.database.model.isXposedModule
-import com.baimsg.database.model.splitApks
-import com.baimsg.database.model.useJetpackCompose
-import com.baimsg.database.model.useKotlin
 import com.baimsg.domain.SubjectInteractor
 import com.baimsg.model.AppInfo
 import com.baimsg.type.AppType
 import com.baimsg.type.SortBy
 import com.baimsg.type.SortOrder
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.flowOn
-import org.koin.core.annotation.Factory
-import org.koin.core.annotation.Provided
 
 /**
  * Create by Baimsg on 2025/2/26
  *
  */
-@Factory
+@Inject
 public class ObserverApps(
-    @Provided
-    private val appDataRepository: AppDataRepository,
-    @Provided
     private val dispatchers: AppCoroutineDispatchers,
+    private val appDataRepository: AppDataRepository,
 ) : SubjectInteractor<ObserverApps.Params, List<AppInfo>>() {
 
     override fun createObservable(params: Params): Flow<List<AppInfo>> = channelFlow {
@@ -57,10 +49,7 @@ public class ObserverApps(
         appsSortBy: SortBy,
     ): List<AppInfo> {
         val isDescending = sortOrder == SortOrder.Descending
-        val comparator = compareBy<AppInfo> {
-            if (it.hookEnabled) -1 else 0
-        }
-
+        val comparator = compareBy<AppInfo> { it.isInstalled }
 
         return sortedWith(if (isDescending) comparator.thenByDescending {
             when (appsSortBy) {
@@ -109,29 +98,6 @@ public class ObserverApps(
                         !app.isSystemApp()
                     }
 
-                    AppType.Freeze -> {
-                        !app.isEnabled
-                    }
-
-                    AppType.Kotlin -> {
-                        app.useKotlin()
-                    }
-
-                    AppType.Compose -> {
-                        app.useJetpackCompose()
-                    }
-
-                    AppType.SplitsApk -> {
-                        app.splitApks()
-                    }
-
-                    AppType.Xposed -> {
-                        app.isXposedModule()
-                    }
-
-                    AppType.Pwa -> {
-                        app.isPwa()
-                    }
 
                     AppType.Install -> {
                         app.isInstalled
@@ -145,6 +111,7 @@ public class ObserverApps(
                         app.hasActivities
                     }
 
+                    else -> false
                 }
             }.all { it } && bool
         }

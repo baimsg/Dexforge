@@ -59,7 +59,7 @@ public fun AppInfo.asEntity(): AppInfoEntity = AppInfoEntity(
     lastActionTime = lastActionTime,
 )
 
-public fun AppInfoEntity.asAppInfo(hookEnabled: Boolean = false): AppInfo = AppInfo(
+public fun AppInfoEntity.asAppInfo(): AppInfo = AppInfo(
     packageName = packageName,
     packageLabel = packageLabel,
     uid = uid,
@@ -71,7 +71,6 @@ public fun AppInfoEntity.asAppInfo(hookEnabled: Boolean = false): AppInfo = AppI
     targetSdkVersion = targetSdkVersion,
     certName = certName,
     certAlgo = certAlgo,
-    hookEnabled = hookEnabled,
     isInstalled = isInstalled,
     hasActivities = hasActivities,
     installedTime = installedTime,

@@ -6,18 +6,15 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.baimsg.datastore.base.PreferencesDataStore
 import com.baimsg.datastore.qualifier.UserDataStore
-import org.koin.core.annotation.Provided
-import org.koin.core.annotation.Qualifier
-import org.koin.core.annotation.Singleton
+import dev.zacsweers.metro.Inject
 
 /**
  * Create by Baimsg on 2025/11/24
  *
  */
-@Singleton
+@Inject
 public class UserDataSource(
-    @Provided
-    @Qualifier(UserDataStore::class) dataStore: DataStore<Preferences>,
+    @UserDataStore dataStore: DataStore<Preferences>,
 ) {
     public val doneTutorial: PreferencesDataStore<Boolean> =
         PreferencesDataStore(dataStore, DONE_TUTORIAL_KEY, false)

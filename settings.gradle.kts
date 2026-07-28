@@ -47,7 +47,8 @@ dependencyResolutionManagement {
 
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
-include(":core:common")
+include(":framework:common")
+
 
 include(":thirdparty:arsc-lib")
 include(":thirdparty:mutator")
@@ -62,12 +63,11 @@ include(":data:core")
 include(":data:domain")
 
 
-include(":ui:imageloading")
-include(":ui:navigation")
-include(":ui:shared-elements")
-include(":ui:core")
-include(":scaffold")
-
-include(":feature:tutorial")
+include(":framework:imageloading")
+//include(":ui:navigation")
+//include(":ui:shared-elements")
+//include(":ui:core")
+//include(":scaffold")
+//include(":feature:tutorial")
 
 include(":app:dexforge")

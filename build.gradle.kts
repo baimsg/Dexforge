@@ -10,7 +10,7 @@ plugins {
     alias(libs.plugins.room) apply false
     alias(libs.plugins.rikka.refine) apply false
     alias(libs.plugins.licensee) apply false
-    alias(libs.plugins.koin.compiler) apply false
+    alias(libs.plugins.metro) apply false
 }
 
 buildscript {

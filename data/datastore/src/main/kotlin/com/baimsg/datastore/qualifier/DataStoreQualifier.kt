@@ -1,5 +1,18 @@
 package com.baimsg.datastore.qualifier
 
-public object AppFilterDataStore
-public object ThemeDataStore
-public object UserDataStore
+import dev.zacsweers.metro.Qualifier
+
+@Target(AnnotationTarget.VALUE_PARAMETER, AnnotationTarget.FUNCTION)
+@Retention(AnnotationRetention.BINARY)
+@Qualifier
+public annotation class AppFilterDataStore
+
+@Target(AnnotationTarget.VALUE_PARAMETER, AnnotationTarget.FUNCTION)
+@Retention(AnnotationRetention.BINARY)
+@Qualifier
+public annotation class ThemeDataStore
+
+@Target(AnnotationTarget.VALUE_PARAMETER, AnnotationTarget.FUNCTION)
+@Retention(AnnotationRetention.BINARY)
+@Qualifier
+public annotation class UserDataStore

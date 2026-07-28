@@ -1,34 +1,30 @@
 package com.baimsg.domain.interactors
 
 import android.content.pm.PackageInfo
+import com.baimsg.android.compat.PackageManagerCompat
+import com.baimsg.android.users.Users
 import com.baimsg.common.coroutines.AppCoroutineDispatchers
 import com.baimsg.common.ktx.log.logD
 import com.baimsg.common.ktx.log.logE
-import com.baimsg.android.compat.PackageManagerCompat
-import com.baimsg.android.model.Features
-import com.baimsg.android.users.Users
 import com.baimsg.data.apps.AppDataRepository
 import com.baimsg.data.apps.PackInfoCache
 import com.baimsg.data.apps.asApp
 import com.baimsg.domain.Interactor
 import com.baimsg.domain.UserInitiatedParams
 import com.baimsg.model.AppInfo
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import org.koin.core.annotation.Factory
-import org.koin.core.annotation.Provided
 
 /**
  * Create by Baimsg on 2025/2/26
  *
  */
-@Factory
+@Inject
 public class UpdateApps(
-    @Provided
     private val appDataRepository: AppDataRepository,
-    @Provided
     private val dispatchers: AppCoroutineDispatchers
 ) : Interactor<UpdateApps.Params, Unit>() {
 
@@ -133,7 +129,7 @@ public class UpdateApps(
         return if (!currentApp.isInstalled) {
             // 该应用程序未提前安装
             false
-        } else (currentApp.lastUpdatedTime.toEpochMilliseconds() == installedPackageInfo.lastUpdateTime && currentApp.flags == installedPackageInfo.applicationInfo?.flags && currentApp.featureFlags != 0 or Features.NONE)
+        } else (currentApp.lastUpdatedTime.toEpochMilliseconds() == installedPackageInfo.lastUpdateTime && currentApp.flags == installedPackageInfo.applicationInfo?.flags)
         // 应用程序已安装
     }
 

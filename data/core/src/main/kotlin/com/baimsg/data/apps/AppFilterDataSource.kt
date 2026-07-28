@@ -4,18 +4,15 @@ import androidx.datastore.core.DataStore
 import com.baimsg.datastore.base.BaseDataStore
 import com.baimsg.datastore.qualifier.AppFilterDataStore
 import com.baimsg.model.apps.AppFilter
-import org.koin.core.annotation.Provided
-import org.koin.core.annotation.Qualifier
-import org.koin.core.annotation.Singleton
+import dev.zacsweers.metro.Inject
 
 /**
  * Create by Baimsg on 2025/12/12
  *
  */
-@Singleton
+@Inject
 public class AppFilterDataSource(
-    @Provided
-    @Qualifier(AppFilterDataStore::class) private val dataStore: DataStore<AppFilter>,
+    @AppFilterDataStore private val dataStore: DataStore<AppFilter>,
 ) : BaseDataStore<AppFilter>(source = dataStore) {
 
     public suspend fun save(transformer: suspend (AppFilter) -> AppFilter) {

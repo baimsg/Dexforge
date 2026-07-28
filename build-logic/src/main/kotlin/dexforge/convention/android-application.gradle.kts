@@ -4,10 +4,6 @@ import GitTagValueSource
 import GitVersionSource
 import com.baimsg.dexforge.AssetCopyTask
 import com.baimsg.dexforge.libs
-import gradle.kotlin.dsl.accessors._4140430af1b229c486675614f7964d7b.android
-import gradle.kotlin.dsl.accessors._4140430af1b229c486675614f7964d7b.kotlin
-import gradle.kotlin.dsl.plugins._d9fad8de0937571ae807c62d5ee93a62.android
-import gradle.kotlin.dsl.plugins._d9fad8de0937571ae807c62d5ee93a62.application
 import java.util.Locale
 
 plugins {
@@ -24,7 +20,7 @@ kotlin {
     compilerOptions {
         freeCompilerArgs.add("-Xcontext-parameters")
         freeCompilerArgs.add("-Xconsistent-data-class-copy-visibility")
-        val warningsAsErrors: String? by project
+        val warningsAsErrors: String? = project.findProperty("warningsAsErrors") as? String
         allWarningsAsErrors.set(warningsAsErrors.toBoolean())
     }
 }
@@ -109,8 +105,5 @@ androidComponents {
 }
 
 dependencies {
-    implementation(libs.koin.core)
-    implementation(libs.koin.compose)
-    implementation(libs.koin.annotations)
     coreLibraryDesugaring(libs.androidDesugarJdkLibs)
 }

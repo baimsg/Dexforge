@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.dexforge.androidApplication)
     alias(libs.plugins.dexforge.compose)
+    alias(libs.plugins.metro)
 }
 
 android {
@@ -8,14 +9,11 @@ android {
 }
 
 dependencies {
-    implementation(projects.ui.core)
+    implementation(projects.data.domain)
+
     implementation(libs.androidx.activityCompose)
     implementation(libs.androidx.composeUi)
     implementation(libs.androidx.composeUiToolingPreview)
-    implementation(libs.androidx.material3)
-    implementation(fileTree(mapOf(
-        "dir" to rootProject.projectDir.resolve("ui/imageloading/libs"),
-        "include" to listOf("*.jar", "*.aar"),
-    )))
-    debugImplementation(libs.androidx.composeUiTooling)
+
+    implementation(libs.metro.viewmodelCompose)
 }

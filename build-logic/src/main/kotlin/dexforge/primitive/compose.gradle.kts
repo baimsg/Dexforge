@@ -5,7 +5,11 @@ plugins {
 }
 
 composeCompiler {
-    val composeCompilerReports: String? by project
+
+    project.findProperty(name)
+
+    val composeCompilerReports = project.findProperty("composeCompilerReports") as? String
+
     if (composeCompilerReports.toBoolean()) {
         reportsDestination.set(layout.buildDirectory.dir("compose_compiler"))
         metricsDestination.set(layout.buildDirectory.dir("compose_compiler"))

@@ -1,9 +1,6 @@
 package com.baimsg.data.apps
 
 import com.baimsg.model.AppInfo
-import com.baimsg.model.AppSettings
-import com.baimsg.model.CustomHookRule
-import com.baimsg.model.DialogInterceptionRule
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -44,55 +41,5 @@ public interface AppDataRepository {
      * @param packageName 包名
      */
     public fun getApp(packageName: String): Flow<AppInfo?>
-
-    /**
-     * 获取App设置
-     */
-    public fun getAppSettings(packageName: String): Flow<AppSettings?>
-
-    /**
-     * 更新App设置
-     */
-    public suspend fun updateAppSettings(appSettings: AppSettings)
-
-    /**
-     * 观察自定义 Hook 规则列表
-     */
-    public fun observeCustomHookRules(packageName: String): Flow<List<CustomHookRule>>
-
-    /**
-     * 观察自定义 Hook 规则
-     */
-    public fun observeCustomHookRule(id: Long): Flow<CustomHookRule?>
-
-    /**
-     * 保存自定义 Hook 规则
-     */
-    public suspend fun upsertCustomHookRule(rule: CustomHookRule)
-
-    /**
-     * 删除自定义 Hook 规则
-     */
-    public suspend fun deleteCustomHookRule(id: Long)
-
-    /**
-     * 观察弹窗拦截规则列表
-     */
-    public fun observeDialogInterceptionRules(packageName: String): Flow<List<DialogInterceptionRule>>
-
-    /**
-     * 观察弹窗拦截规则
-     */
-    public fun observeDialogInterceptionRule(id: Long): Flow<DialogInterceptionRule?>
-
-    /**
-     * 保存弹窗拦截规则
-     */
-    public suspend fun upsertDialogInterceptionRule(rule: DialogInterceptionRule)
-
-    /**
-     * 删除弹窗拦截规则
-     */
-    public suspend fun deleteDialogInterceptionRule(id: Long)
 
 }

@@ -3,9 +3,9 @@ package com.baimsg.data.licenses.store
 import com.baimsg.common.ktx.log.logE
 import com.baimsg.data.licenses.LicenseItem
 import com.baimsg.data.licenses.fetcher.LicensesFetcher
-import org.koin.core.annotation.Singleton
+import dev.zacsweers.metro.Inject
 
-@Singleton
+@Inject
 internal class LicensesStoreImpl(
     private val fetcher: LicensesFetcher,
 ) : LicensesStore {
