@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.dp
 import com.baimsg.ui.icon.DebuggingIcons
+import com.baimsg.ui.icon.EyeOpen
 import com.baimsg.ui.ktx.painter.toPainter
 import com.baimsg.ui.toast.theme.colorsOf
 import kotlin.time.Duration
@@ -79,7 +80,7 @@ public object ToasterDefaults {
             ToastType.Success -> {
                 Box(modifier = Modifier.padding(end = 16.dp)) {
                     Image(
-                        painter = DebuggingIcons.CheckCircle.toPainter(),
+                        painter = DebuggingIcons.Check.toPainter(),
                         contentDescription = "Success",
                         modifier = Modifier.size(IconSize),
                         colorFilter = ColorFilter.tint(contentColor),
@@ -90,7 +91,7 @@ public object ToasterDefaults {
             ToastType.Info -> {
                 Box(modifier = Modifier.padding(end = 16.dp)) {
                     Image(
-                        painter = DebuggingIcons.Info.toPainter(),
+                        painter = DebuggingIcons.EyeOpen.toPainter(),
                         contentDescription = "Info",
                         modifier = Modifier.size(IconSize),
                         colorFilter = ColorFilter.tint(contentColor),
@@ -101,7 +102,7 @@ public object ToasterDefaults {
             ToastType.Warning -> {
                 Box(modifier = Modifier.padding(end = 16.dp)) {
                     Image(
-                        painter = DebuggingIcons.Warning.toPainter(),
+                        painter = DebuggingIcons.EyeOpen.toPainter(),
                         contentDescription = "Warning",
                         modifier = Modifier.size(IconSize),
                         colorFilter = ColorFilter.tint(contentColor),
@@ -112,7 +113,7 @@ public object ToasterDefaults {
             ToastType.Error -> {
                 Box(modifier = Modifier.padding(end = 16.dp)) {
                     Image(
-                        painter = DebuggingIcons.Info.toPainter(),
+                        painter = DebuggingIcons.EyeOpen.toPainter(),
                         contentDescription = "Error",
                         modifier = Modifier.size(IconSize),
                         colorFilter = ColorFilter.tint(contentColor),

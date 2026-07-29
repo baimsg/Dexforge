@@ -7,9 +7,8 @@ plugins {
 
 dependencies {
     implementation(projects.data.models)
-    implementation(projects.framework.navigation)
-    implementation(projects.framework.sharedElements)
 
+    implementation(libs.androidx.activityCompose)
     implementation(libs.androidx.paletteKtx)
     implementation(libs.androidx.composeUiTextGoogleFonts)
     implementation(libs.androidx.composeMaterial3Adaptive)

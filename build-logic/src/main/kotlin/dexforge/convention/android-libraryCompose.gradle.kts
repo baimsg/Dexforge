@@ -17,16 +17,11 @@ dependencies {
     implementation(libs.androidx.composeMaterialIconsExtended)
     implementation(libs.androidx.composeMaterial3)
     implementation(libs.androidx.window)
-
-    implementation(libs.androidx.navigation3Runtime)
-    implementation(libs.androidx.navigation3Ui)
-    implementation(libs.navigation3.resultstate)
-
     implementation(libs.androidx.lifecycleViewmodelCompose)
-    implementation(libs.androidx.lifecycleViewmodelNavigation3)
 
     implementation(libs.coil3.compose)
     implementation(libs.compose.shimmer)
     implementation(libs.androidx.pagingCompose)
 
+    implementation(libs.circuit.foundation)
 }

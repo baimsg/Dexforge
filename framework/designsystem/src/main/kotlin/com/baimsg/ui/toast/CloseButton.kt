@@ -57,7 +57,7 @@ public fun ToastCloseButton(
         contentAlignment = Alignment.Center,
     ) {
         Image(
-            painter = DebuggingIcons.Close.toPainter(),
+            painter = DebuggingIcons.CloseFullscreen.toPainter(),
             contentDescription = contentDescription,
             colorFilter = ColorFilter.tint(tint),
         )

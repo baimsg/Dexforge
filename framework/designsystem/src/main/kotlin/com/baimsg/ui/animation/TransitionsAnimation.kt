@@ -24,7 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import androidx.navigation3.ui.NavDisplay
 
 public fun <T> spatialExpressiveSpring(): SpringSpec<T> = spring<T>(
     dampingRatio = 0.8f,
@@ -65,15 +64,6 @@ public fun materialFadeOut(): ExitTransition = fadeOut(
     ),
 )
 
-public fun NavDisplay.materialFade(): Map<String, Any> {
-    return transitionSpec {
-        materialFadeIn() togetherWith materialFadeOut()
-    } + NavDisplay.popTransitionSpec {
-        materialFadeIn() togetherWith materialFadeOut()
-    } + NavDisplay.predictivePopTransitionSpec {
-        materialFadeIn() togetherWith materialFadeOut()
-    }
-}
 
 // ########################### Fade Through ###########################
 
@@ -105,12 +95,6 @@ public fun materialFadeThrough(): ContentTransform =
     materialFadeThroughIn(Transitions.motionScheme) togetherWith
             materialFadeThroughOut(Transitions.motionScheme)
 
-public fun NavDisplay.transitionMaterialFadeThrough(): Map<String, Any> =
-    transitionSpec {
-        materialFadeThrough()
-    } +
-            popTransitionSpec { materialFadeThrough() } +
-            predictivePopTransitionSpec { materialFadeThrough() }
 
 // ########################### Axis X ###########################
 
@@ -134,13 +118,6 @@ public fun materialSharedAxisX(forward: Boolean): ContentTransform = materialSha
     forward = forward,
 ) togetherWith materialSharedAxisXOut(forward = forward)
 
-public fun NavDisplay.transitionMaterialSharedAxisX(): Map<String, Any> =
-    transitionSpec {
-        materialSharedAxisX(true)
-    } + popTransitionSpec { materialSharedAxisX(false) } +
-            predictivePopTransitionSpec {
-                materialSharedAxisX(false)
-            }
 
 // ########################### Axis Y ###########################
 
@@ -164,13 +141,6 @@ public fun materialSharedAxisY(forward: Boolean): ContentTransform = materialSha
     forward = forward,
 ) togetherWith materialSharedAxisYOut(forward = forward)
 
-public fun NavDisplay.transitionMaterialSharedAxisY(): Map<String, Any> =
-    transitionSpec {
-        materialSharedAxisY(true)
-    } + popTransitionSpec { materialSharedAxisY(false) } +
-            predictivePopTransitionSpec {
-                materialSharedAxisY(false)
-            }
 
 // ########################### Axis Z ###########################
 
@@ -190,12 +160,6 @@ public fun materialSharedAxisZOut(motionScheme: MotionScheme = Transitions.motio
 
 public fun materialSharedAxisZ(): ContentTransform =
     materialSharedAxisZIn() togetherWith materialSharedAxisZOut()
-
-public fun NavDisplay.transitionMaterialSharedAxisZ(): Map<String, Any> =
-    transitionSpec {
-        materialSharedAxisZ()
-    } + popTransitionSpec { materialSharedAxisZ() } +
-            predictivePopTransitionSpec { materialSharedAxisZ() }
 
 
 // ########################### 平滑滑动的动画 ###########################

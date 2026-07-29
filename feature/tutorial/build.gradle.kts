@@ -4,5 +4,4 @@ plugins {
 
 dependencies {
     implementation(libs.androidx.activityCompose)
-    implementation(libs.androidx.lifecycleRuntimeCompose)
 }

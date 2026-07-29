@@ -11,11 +11,14 @@ android {
 dependencies {
     implementation(projects.data.domain)
 
+    implementation(projects.feature.tutorial)
+
     implementation(platform(libs.androidx.composeBom))
     implementation(libs.androidx.activityCompose)
     implementation(libs.androidx.composeUi)
     implementation(libs.androidx.composeUiToolingPreview)
 
-    implementation(libs.metro.viewmodelCompose)
     implementation(libs.coil3.compose)
+
+    implementation(libs.circuit.foundation)
 }

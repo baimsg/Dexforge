@@ -10,8 +10,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.googlefonts.Font
 import androidx.compose.ui.text.googlefonts.GoogleFont
 import androidx.compose.ui.text.googlefonts.isAvailableOnDevice
+import com.baimsg.framework.designsystem.R
 import com.baimsg.type.theme.BuiltInFontFamily
-import com.baimsg.ui.core.R
 
 // Set of Material typography styles to start with
 

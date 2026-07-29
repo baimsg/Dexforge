@@ -6,6 +6,8 @@ plugins {
     id("dexforge.convention.android-libraryCompose")
     id("dexforge.primitive.metro")
     `kotlinx-serialization`
+    `kotlin-parcelize`
+    com.google.devtools.ksp
 }
 
 kotlin {
@@ -14,13 +16,16 @@ kotlin {
     }
 }
 
+ksp {
+    arg("circuit.codegen.mode", "metro")
+}
+
 dependencies {
     implementation(project(":framework:imageloading"))
     implementation(project(":framework:designsystem"))
     implementation(project(":data:models"))
     implementation(project(":data:domain"))
-    implementation(project(":scaffold"))
-    implementation(project(":thirdparty:mutator"))
 
-    implementation(libs.metro.viewmodelCompose)
+    api(libs.circuit.codegen.annotation)
+    ksp(libs.circuit.codegen.ksp)
 }

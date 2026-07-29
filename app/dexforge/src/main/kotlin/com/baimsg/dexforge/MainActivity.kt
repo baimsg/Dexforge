@@ -4,9 +4,12 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.runtime.CompositionLocalProvider
 import com.baimsg.dexforge.app.AppGraph
-import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
+import com.baimsg.ui.tutorial.screen.TutorialScreen
+import com.slack.circuit.foundation.CircuitCompositionLocals
+import com.slack.circuit.foundation.NavigableCircuitContent
+import com.slack.circuit.foundation.navstack.rememberSaveableNavStack
+import com.slack.circuit.foundation.rememberCircuitNavigator
 
 class MainActivity : ComponentActivity() {
     private val appGraph: AppGraph by lazy {
@@ -17,8 +20,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            CompositionLocalProvider(LocalMetroViewModelFactory provides appGraph.metroVmf) {
-
+            CircuitCompositionLocals(appGraph.circuit) {
+                val navStack = rememberSaveableNavStack(root = TutorialScreen)
+                val navigator = rememberCircuitNavigator(navStack = navStack) { finish() }
+                NavigableCircuitContent(
+                    navigator = navigator,
+                    navStack = navStack,
+                )
             }
         }
     }

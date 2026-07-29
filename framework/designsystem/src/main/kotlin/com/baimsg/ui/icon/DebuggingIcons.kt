@@ -45,7 +45,6 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Upcoming
 import androidx.compose.material.icons.rounded.ViewDay
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.baimsg.ui.core.R
 
 /**
  *
@@ -55,43 +54,6 @@ import com.baimsg.ui.core.R
  */
 public object DebuggingIcons {
 
-    public val iconSplash: Int = R.drawable.ic_splash
-    public val errorLight: Int = R.drawable.error_light
-    public val errorDark: Int = R.drawable.error_drak
-    public val appStore: Int = R.drawable.app_store
-    public val picture: Int = R.drawable.ic_picture
-    public val pictureFail: Int = R.drawable.ic_picture_fail
-    public val kotlin: Int = R.drawable.ic_kotlin
-    public val jetpackCompose: Int = R.drawable.ic_jetpackcompose
-    public val gradle: Int = R.drawable.ic_gradle
-    public val aab: Int = R.drawable.ic_aab
-    public val xposed: Int = R.drawable.ic_xposed
-    public val googlePlay: Int = R.drawable.ic_google_play
-    public val pwa: Int = R.drawable.ic_pwa
-    public val rxJava: Int = R.drawable.ic_rxjava
-    public val rxAndroid: Int = R.drawable.ic_rxandroid
-    public val rxKotlin: Int = R.drawable.ic_rxkotlin
-
-
-    public val refresh: Int = R.drawable.ic_refresh
-    public val copy: Int = R.drawable.ic_copy
-    public val planet: Int = R.drawable.ic_world
-    public val edit: Int = R.drawable.ic_edit
-    public val hex: Int = R.drawable.ic_hex
-    public val base64: Int = R.drawable.ic_base64
-    public val raw: Int = R.drawable.ic_raw
-    public val rawText: Int = R.drawable.ic_raw_text
-    public val hexText: Int = R.drawable.ic_hex_text
-    public val base64Text: Int = R.drawable.ic_base64_text
-    public val save: Int = R.drawable.ic_save
-    public val fileLock: Int = R.drawable.ic_filelock
-    public val fingerPint: Int = R.drawable.ic_fingerpint
-    public val key: Int = R.drawable.ic_key
-    public val alertTriangle: Int = R.drawable.ic_alert_triangle
-    public val CheckCircle: Int = R.drawable.ic_check_circle
-    public val Close: Int = R.drawable.ic_cross
-    public val Info: Int = R.drawable.ic_lightbulb_on
-    public val Warning: Int = R.drawable.ic_warn
 
     public val Add: ImageVector = Icons.Rounded.Add
     public val ArrowBack: ImageVector = Icons.AutoMirrored.Rounded.ArrowBack
