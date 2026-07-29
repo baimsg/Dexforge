@@ -23,6 +23,7 @@ import dev.zacsweers.metro.SingleIn
 internal interface AppGraph {
 
     val circuit: Circuit
+    val initialScreenResolver: InitialScreenResolver
 
     @DependencyGraph.Factory
     fun interface Factory {

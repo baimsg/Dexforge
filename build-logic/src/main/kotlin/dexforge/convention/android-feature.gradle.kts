@@ -23,6 +23,7 @@ ksp {
 dependencies {
     implementation(project(":framework:imageloading"))
     implementation(project(":framework:designsystem"))
+    implementation(project(":framework:routing"))
     implementation(project(":data:models"))
     implementation(project(":data:domain"))
 

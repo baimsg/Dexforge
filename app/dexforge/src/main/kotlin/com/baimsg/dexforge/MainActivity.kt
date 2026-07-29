@@ -4,12 +4,14 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.lifecycleScope
 import com.baimsg.dexforge.app.AppGraph
-import com.baimsg.ui.tutorial.screen.TutorialScreen
 import com.slack.circuit.foundation.CircuitCompositionLocals
 import com.slack.circuit.foundation.NavigableCircuitContent
 import com.slack.circuit.foundation.navstack.rememberSaveableNavStack
 import com.slack.circuit.foundation.rememberCircuitNavigator
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val appGraph: AppGraph by lazy {
@@ -17,17 +19,34 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val splashScreen = installSplashScreen()
+
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent {
-            CircuitCompositionLocals(appGraph.circuit) {
-                val navStack = rememberSaveableNavStack(root = TutorialScreen)
-                val navigator = rememberCircuitNavigator(navStack = navStack) { finish() }
-                NavigableCircuitContent(
-                    navigator = navigator,
-                    navStack = navStack,
-                )
+
+        var waitingForInitialScreen = true
+        splashScreen.setKeepOnScreenCondition { waitingForInitialScreen }
+
+        lifecycleScope.launch {
+            val initialScreen = appGraph.initialScreenResolver.resolve()
+
+            setContent {
+                CircuitCompositionLocals(appGraph.circuit) {
+                    val navStack = rememberSaveableNavStack(root = initialScreen)
+                    val navigator = rememberCircuitNavigator(
+                        navStack = navStack,
+                        onRootPop = { finish() },
+                        enableBackHandler = true,
+                    )
+
+                    NavigableCircuitContent(
+                        navigator = navigator,
+                        navStack = navStack,
+                    )
+                }
             }
+
+            waitingForInitialScreen = false
         }
     }
 }

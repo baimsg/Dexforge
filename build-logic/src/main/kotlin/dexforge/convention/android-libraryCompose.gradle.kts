@@ -17,7 +17,7 @@ dependencies {
     implementation(libs.androidx.composeMaterialIconsExtended)
     implementation(libs.androidx.composeMaterial3)
     implementation(libs.androidx.window)
-    implementation(libs.androidx.lifecycleViewmodelCompose)
+    implementation(libs.androidx.activityCompose)
 
     implementation(libs.coil3.compose)
     implementation(libs.compose.shimmer)

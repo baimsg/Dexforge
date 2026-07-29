@@ -24,8 +24,8 @@ import androidx.core.net.toUri
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.baimsg.ui.routing.TutorialScreen
 import com.baimsg.ui.tutorial.composable.TutorialBottomBar
-import com.baimsg.ui.tutorial.screen.TutorialScreen
 import com.baimsg.ui.tutorial.section.BatteryOptimizationSheet
 import com.baimsg.ui.tutorial.section.QueryAllPackagesSheet
 import com.baimsg.ui.tutorial.section.WelcomeSheet
@@ -83,7 +83,8 @@ public fun TutorialUi(
             TutorialBottomBar(
                 pagerState = pagerState,
                 isLastPage = pagerState.isLastPage,
-                enabled = !state.isCompleting,
+                enabled = !state.isCompleting &&
+                    (!pagerState.isLastPage || state.canComplete),
                 onNextClick = {
                     if (pagerState.isLastPage) {
                         state.eventSink(TutorialUiEvent.Complete)

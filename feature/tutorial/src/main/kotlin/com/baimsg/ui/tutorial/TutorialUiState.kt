@@ -16,6 +16,7 @@ public data class TutorialUiState(
     val isIgnoringBatteryOptimizations: Boolean = false,
     val canQueryAllPackages: Boolean = false,
     val installedAppsRuntimePermission: String? = null,
+    val canComplete: Boolean = false,
     val isCompleting: Boolean = false,
     val showCompletionFailure: Boolean = false,
     val eventSink: (TutorialUiEvent) -> Unit,

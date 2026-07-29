@@ -85,7 +85,7 @@ androidx-composeAndroidxConstraintLayout = { module = "androidx.constraintlayout
 
 androidx-navigationevent = { group = "androidx.navigationevent", name = "navigationevent", version.ref = "androidx_navigationevent" }
 
-androidx-LifecycleViewmodelCompose = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "androidx_lifecycle" }
+androidx-lifecycleRuntimeKtx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "androidx_lifecycle" }
 
 
 # Androidx datastore

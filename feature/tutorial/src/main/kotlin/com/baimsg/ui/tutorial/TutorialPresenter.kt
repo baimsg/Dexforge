@@ -14,7 +14,9 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import com.baimsg.common.ktx.packageutils.isAtLeastAndroid11
 import com.baimsg.data.user.UserDataSource
-import com.baimsg.ui.tutorial.screen.TutorialScreen
+import com.baimsg.ui.routing.AppsScreen
+import com.baimsg.ui.routing.TutorialEntryPoint
+import com.baimsg.ui.routing.TutorialScreen
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import dev.zacsweers.metro.AppScope
@@ -24,6 +26,7 @@ import kotlinx.coroutines.launch
 @CircuitInject(TutorialScreen::class, AppScope::class)
 @Composable
 public fun TutorialPresenter(
+    screen: TutorialScreen,
     application: Application,
     userDataSource: UserDataSource,
     navigator: Navigator,
@@ -32,11 +35,14 @@ public fun TutorialPresenter(
     var isCompleting by remember { mutableStateOf(false) }
     var showCompletionFailure by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
+    val canComplete = screen.entryPoint == TutorialEntryPoint.SETTINGS ||
+            permissions.canQueryAllPackages
 
     return TutorialUiState(
         isIgnoringBatteryOptimizations = permissions.isIgnoringBatteryOptimizations,
         canQueryAllPackages = permissions.canQueryAllPackages,
         installedAppsRuntimePermission = permissions.installedAppsRuntimePermission,
+        canComplete = canComplete,
         isCompleting = isCompleting,
         showCompletionFailure = showCompletionFailure,
     ) { event ->
@@ -46,12 +52,15 @@ public fun TutorialPresenter(
             }
 
             TutorialUiEvent.Complete -> {
-                if (!isCompleting) {
+                if (!isCompleting && canComplete) {
                     isCompleting = true
                     coroutineScope.launch {
                         try {
                             userDataSource.doneTutorial.set(true)
-                            navigator.pop()
+                            when (screen.entryPoint) {
+                                TutorialEntryPoint.FIRST_RUN -> navigator.resetRoot(AppsScreen)
+                                TutorialEntryPoint.SETTINGS -> navigator.pop()
+                            }
                         } catch (cancellation: CancellationException) {
                             throw cancellation
                         } catch (throwable: Throwable) {

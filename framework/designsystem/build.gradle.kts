@@ -8,7 +8,6 @@ plugins {
 dependencies {
     implementation(projects.data.models)
 
-    implementation(libs.androidx.activityCompose)
     implementation(libs.androidx.paletteKtx)
     implementation(libs.androidx.composeUiTextGoogleFonts)
     implementation(libs.androidx.composeMaterial3Adaptive)

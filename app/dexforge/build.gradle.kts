@@ -9,14 +9,20 @@ android {
 }
 
 dependencies {
+    implementation(projects.framework.common)
     implementation(projects.data.domain)
 
+    implementation(projects.framework.routing)
+    implementation(projects.feature.apps)
+    implementation(projects.feature.settings)
     implementation(projects.feature.tutorial)
 
     implementation(platform(libs.androidx.composeBom))
     implementation(libs.androidx.activityCompose)
+    implementation(libs.androidx.lifecycleRuntimeKtx)
     implementation(libs.androidx.composeUi)
     implementation(libs.androidx.composeUiToolingPreview)
+    implementation(libs.androidx.splashScreen)
 
     implementation(libs.coil3.compose)
 
