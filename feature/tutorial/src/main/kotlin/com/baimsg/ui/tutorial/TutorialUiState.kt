@@ -1,27 +1,32 @@
 package com.baimsg.ui.tutorial
 
-import androidx.compose.foundation.pager.PagerState
-
-/**
- * Create by Baimsg on 2025/11/15
- *
- */
-internal data class TutorialUiState(
-    val list: List<TutorialSheet>,
-    val pageState: PagerState,
-    val batteryOptimizationPermission: Boolean,
-    val queryAllPackagesPermission: Boolean,
-) {
-    val enabledBack: Boolean get() = pageState.currentPage != 0
+internal enum class TutorialSheet {
+    WELCOME,
+    BATTERY_OPTIMIZATION,
+    QUERY_ALL_PACKAGES,
 }
 
-internal val PagerState.isLastPage: Boolean
-    get() = currentPage == pageCount - 1
+internal data class TutorialUiState(
+    val sheets: List<TutorialSheet> = TutorialSheet.entries,
+    val isIgnoringBatteryOptimizations: Boolean = false,
+    val canQueryAllPackages: Boolean = false,
+    val isCompleting: Boolean = false,
+)
 
-internal sealed interface TutorialUiEvent {
-    data class OnNextClick(val onComplete: () -> Unit) : TutorialUiEvent
-    data object OnBack : TutorialUiEvent
+internal sealed class TutorialAction(val key: String) {
+    data object RefreshPermissions : TutorialAction(key = "RefreshPermissions")
+    data object RequestBatteryOptimization : TutorialAction(key = "RequestBatteryOptimization")
+    data object RequestInstalledAppsAccess : TutorialAction(key = "RequestInstalledAppsAccess")
+    data object Complete : TutorialAction(key = "Complete")
+}
 
-    data object OnSetBatteryOptimization : TutorialUiEvent
-    data object OnRequestInstalledAppsPermission : TutorialUiEvent
+internal sealed interface TutorialEffect {
+    data object OpenBatteryOptimizationSettings : TutorialEffect
+
+    data class RequestInstalledAppsAccess(
+        val runtimePermission: String?,
+    ) : TutorialEffect
+
+    data object Completed : TutorialEffect
+    data object CompletionFailed : TutorialEffect
 }

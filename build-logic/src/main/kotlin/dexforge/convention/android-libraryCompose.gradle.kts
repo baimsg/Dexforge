@@ -25,8 +25,6 @@ dependencies {
     implementation(libs.androidx.lifecycleViewmodelCompose)
     implementation(libs.androidx.lifecycleViewmodelNavigation3)
 
-    implementation(libs.haze)
-    implementation(libs.haze.materials)
     implementation(libs.coil3.compose)
     implementation(libs.compose.shimmer)
     implementation(libs.androidx.pagingCompose)

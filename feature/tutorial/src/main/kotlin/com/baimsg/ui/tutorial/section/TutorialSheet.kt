@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -19,11 +21,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.movableContentWithReceiverOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.baimsg.ui.ktx.layout.roundedShape
 import com.baimsg.ui.theme.DexforgeTheme
@@ -36,87 +37,136 @@ internal fun TutorialSheet(
     description: @Composable () -> Unit,
     contentPadding: PaddingValues,
 ) {
-    val icon = remember {
-        movableContentWithReceiverOf<ColumnScope> {
+    TutorialSheet(
+        illustration = {
             Box(
-                contentAlignment = Alignment.Center, modifier = Modifier
-                    .padding(all = 16.dp)
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
                     .background(
                         color = DexforgeTheme.colorScheme.primaryContainer,
-                        shape = 14.dp.roundedShape
+                        shape = 14.dp.roundedShape,
                     )
+                    .padding(16.dp),
             ) {
                 Icon(
-                    tint = DexforgeTheme.colorScheme.onPrimaryContainer,
                     imageVector = image,
                     contentDescription = contentDescription,
+                    tint = DexforgeTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(88.dp),
                 )
             }
-            Spacer(modifier = Modifier.size(DexforgeTheme.dimension.margin))
-            CompositionLocalProvider(LocalTextStyle provides DexforgeTheme.typography.titleLarge) {
-                title()
-            }
-        }
-    }
-    val message = remember {
-        movableContentWithReceiverOf<ColumnScope> {
-            CompositionLocalProvider(LocalTextStyle provides DexforgeTheme.typography.bodyLarge) {
-                description()
-            }
-        }
-    }
-    BoxWithConstraints {
-        if (maxWidth < maxHeight) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(contentPadding)
-                    .padding(DexforgeTheme.dimension.margin),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Spacer(modifier = Modifier.weight(1f))
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    icon()
-                }
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    message()
-                }
-            }
-        } else {
+        },
+        title = title,
+        description = description,
+        contentPadding = contentPadding,
+    )
+}
+
+@Composable
+internal fun TutorialSheet(
+    illustration: @Composable () -> Unit,
+    title: @Composable () -> Unit,
+    description: @Composable () -> Unit,
+    contentPadding: PaddingValues,
+) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val useTwoColumns = maxWidth >= 600.dp || maxWidth > maxHeight
+
+        if (useTwoColumns) {
             Row(
+                horizontalArrangement = Arrangement.spacedBy(
+                    DexforgeTheme.dimension.margin,
+                ),
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(contentPadding)
-                    .padding(DexforgeTheme.dimension.margin),
-                verticalAlignment = Alignment.CenterVertically,
+                    .padding(horizontal = DexforgeTheme.dimension.margin),
             ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    icon()
-                }
-                Column(
+                CenteredScrollableColumn(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Spacer(modifier = Modifier.weight(0.8f))
-                    message()
-                    Spacer(modifier = Modifier.weight(0.2f))
+                    TutorialHeader(
+                        illustration = illustration,
+                        title = title,
+                    )
+                }
+                CenteredScrollableColumn(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                ) {
+                    TutorialDescription(description = description)
                 }
             }
+        } else {
+            CenteredScrollableColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(contentPadding),
+            ) {
+                TutorialHeader(
+                    illustration = illustration,
+                    title = title,
+                )
+                Spacer(modifier = Modifier.size(40.dp))
+                TutorialDescription(description = description)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TutorialHeader(
+    illustration: @Composable () -> Unit,
+    title: @Composable () -> Unit,
+) {
+    illustration()
+    Spacer(modifier = Modifier.size(DexforgeTheme.dimension.margin))
+    CompositionLocalProvider(
+        LocalTextStyle provides DexforgeTheme.typography.titleLarge.copy(
+            textAlign = TextAlign.Center,
+        ),
+    ) {
+        title()
+    }
+}
+
+@Composable
+private fun TutorialDescription(
+    description: @Composable () -> Unit,
+) {
+    CompositionLocalProvider(
+        LocalTextStyle provides DexforgeTheme.typography.bodyLarge,
+    ) {
+        description()
+    }
+}
+
+@Composable
+private fun CenteredScrollableColumn(
+    modifier: Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    BoxWithConstraints(modifier = modifier) {
+        val viewportHeight = maxHeight
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+                content = content,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = viewportHeight)
+                    .padding(DexforgeTheme.dimension.margin),
+            )
         }
     }
 }

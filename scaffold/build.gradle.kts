@@ -3,10 +3,9 @@ plugins {
 }
 
 dependencies {
-    api(projects.ui.core)
-    api(projects.ui.navigation)
-    api(projects.ui.sharedElements)
+    api(projects.framework.designsystem)
+    api(projects.framework.navigation)
+    api(projects.framework.sharedElements)
 
-    api(libs.haze)
     implementation(libs.androidx.composeUi)
 }

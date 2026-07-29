@@ -5,11 +5,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import com.baimsg.common.data.defaultJson
 import io.github.irgaly.navigation3.resultstate.LocalNavigationResultConsumer
 import io.github.irgaly.navigation3.resultstate.SerializableNavigationResultKey
 import io.github.irgaly.navigation3.resultstate.getResultState
-import kotlinx.serialization.json.Json
-import org.koin.compose.koinInject
 
 /**
  * 监听指定导航结果并在收到后消费它
@@ -25,11 +24,10 @@ public fun <T> NavigationResultEffect(
     key: SerializableNavigationResultKey<T>,
     onResult: suspend (T) -> Unit
 ) {
-    val json = koinInject<Json>()
     val resultConsumer = LocalNavigationResultConsumer.current
     val currentOnResult by rememberUpdatedState(onResult)
     val navigationResult by remember(resultConsumer) {
-        resultConsumer.getResultState(key, json)
+        resultConsumer.getResultState(key, defaultJson())
     }
     LaunchedEffect(navigationResult) {
         val result = navigationResult

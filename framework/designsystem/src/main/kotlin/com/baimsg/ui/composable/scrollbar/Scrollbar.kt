@@ -43,6 +43,7 @@ import kotlinx.coroutines.withTimeout
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * 用户长按滚动条轨道而非拖动滚动条滑块触发滚动时的延迟
@@ -214,10 +215,10 @@ public fun Scrollbar(
                     onPress = { offset ->
                         try {
                             // Wait for a long press before scrolling
-                            withTimeout(viewConfiguration.longPressTimeoutMillis) {
+                            withTimeout(viewConfiguration.longPressTimeoutMillis.milliseconds) {
                                 tryAwaitRelease()
                             }
-                        } catch (e: TimeoutCancellationException) {
+                        } catch (_: TimeoutCancellationException) {
                             // Start the press triggered scroll
                             val initialPress = PressInteraction.Press(offset)
                             interactionSource?.tryEmit(initialPress)
@@ -375,7 +376,7 @@ public fun Scrollbar(
                 }
                 onThumbMoved(currentThumbMovedPercent)
                 interactionThumbTravelPercent = currentThumbMovedPercent
-                delay(SCROLLBAR_PRESS_DELAY_MS)
+                delay(SCROLLBAR_PRESS_DELAY_MS.milliseconds)
             }
         }
     }

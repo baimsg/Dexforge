@@ -12,7 +12,7 @@ import com.baimsg.ui.imageloading.icon.AppIconFetcher
 import com.baimsg.ui.imageloading.icon.AppIconKeyer
 import okio.Path.Companion.toPath
 
-internal fun newImageLoader(
+public fun newImageLoader(
     context: PlatformContext,
     interceptors: List<Interceptor>,
     applicationInfo: ApplicationInfo,

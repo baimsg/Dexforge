@@ -17,8 +17,8 @@ import com.baimsg.ui.tutorial.strings.TutorialStrings
 @Composable
 internal fun TutorialBottomBar(
     pagerState: PagerState,
-    pageCount: Int,
     isLastPage: Boolean,
+    enabled: Boolean,
     onNextClick: () -> Unit,
 ) {
     Row(
@@ -32,10 +32,16 @@ internal fun TutorialBottomBar(
         HorizontalPagerIndicator(
             pagerState = pagerState,
             activeColor = DexforgeTheme.colorScheme.primary,
-            pageCount = pageCount,
+            pageCount = pagerState.pageCount,
         )
-        TextButton(text = if (isLastPage) TutorialStrings.Done.asString() else TutorialStrings.Next.asString()) {
-            onNextClick()
-        }
+        TextButton(
+            text = if (isLastPage) {
+                TutorialStrings.Done.asString()
+            } else {
+                TutorialStrings.Next.asString()
+            },
+            enabled = enabled,
+            onClick = onNextClick,
+        )
     }
 }

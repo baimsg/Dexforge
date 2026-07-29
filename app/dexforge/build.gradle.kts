@@ -17,4 +17,5 @@ dependencies {
     implementation(libs.androidx.composeUiToolingPreview)
 
     implementation(libs.metro.viewmodelCompose)
+    implementation(libs.coil3.compose)
 }

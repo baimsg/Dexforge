@@ -18,7 +18,7 @@ pluginManagement {
 
 plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
-    id("com.android.settings") version "9.2.1"
+    id("com.android.settings") version "9.3.1"
 }
 
 
@@ -64,10 +64,10 @@ include(":data:domain")
 
 
 include(":framework:imageloading")
-//include(":ui:navigation")
-//include(":ui:shared-elements")
-//include(":ui:core")
-//include(":scaffold")
-//include(":feature:tutorial")
+include(":framework:navigation")
+include(":framework:shared-elements")
+include(":framework:designsystem")
+include(":scaffold")
+include(":feature:tutorial")
 
 include(":app:dexforge")
