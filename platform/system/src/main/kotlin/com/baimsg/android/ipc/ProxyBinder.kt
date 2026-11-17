@@ -26,22 +26,28 @@ public class ProxyBinder(private val original: IBinder) : IBinder {
 
         private val sServiceCache: MutableMap<String, IBinder> = Collections.synchronizedMap(ArrayMap())
 
-        public fun getService(serviceName: String): IBinder {
-            return sServiceCache[serviceName]?.let {
-                ProxyBinder(it)
-            } ?: ServiceManager.getService(serviceName).let {
-                sServiceCache[serviceName] = it
-                ProxyBinder(it)
+        private fun getServiceInternal(serviceName: String): IBinder {
+            var binder: IBinder? = runCatching { ServiceManager.getService(serviceName) }.getOrNull()
+            if (LocalServices.isAlive() && binder == null) {
+                runCatching {
+                    binder = LocalServices.getService()?.getService(serviceName)
+                }
             }
+            return checkNotNull(binder) { "Service couldn't be found: $serviceName" }
+        }
+
+        public fun getService(serviceName: String): IBinder {
+            val binder = sServiceCache[serviceName] ?: getServiceInternal(serviceName).also {
+                sServiceCache[serviceName] = it
+            }
+            return ProxyBinder(binder)
         }
 
         public fun getUnprivilegedService(serviceName: String): IBinder {
-            return sServiceCache[serviceName]?.let {
-                ProxyBinder(it)
-            } ?: ServiceManager.getService(serviceName).let {
+            val binder = sServiceCache[serviceName] ?: getServiceInternal(serviceName).also {
                 sServiceCache[serviceName] = it
-                it
             }
+            return binder
         }
     }
 

@@ -36,9 +36,11 @@ public class UpdateApps(
                 if (params.packages.isEmpty()) {
                     syncApps()
                 } else {
-                    Users.getAllUsers().map { info ->
+                    val userList = Users.getAllUsers()
+                    val targetUsers = if (userList.isEmpty()) listOf(0) else userList.map { it.id }
+                    targetUsers.map { userId ->
                         // TODO:  待实现多用户
-                        if (info.id != 0) return@map
+                        if (userId != 0) return@map
 
                         params.packages.map { packageName ->
                             PackageManagerCompat.getPackageInfo(
@@ -75,7 +77,11 @@ public class UpdateApps(
         var new = 0
         var modify = 0
 
-        Users.getAllUsers().forEach userIds@{ info ->
+        val users = Users.getAllUsers().ifEmpty {
+            listOf(com.baimsg.android.users.UserInfo(userHandle = Users.getUserHandle(0) ?: return, id = 0, name = "Owner"))
+        }
+
+        users.forEach userIds@{ info ->
             // TODO:  待实现多用户
             if (info.id != 0) return@userIds
             val packageInfoMap: Map<String, PackageInfo> = buildMap {

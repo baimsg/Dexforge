@@ -67,26 +67,16 @@ private fun logWithLevel(obj: Any, level: LogLevel, format: String = "", param: 
                 append(param.joinToString(" | "))
             }
         }
-        when (level) {
-            LogLevel.VERBOSE -> {
-                Log.v(obj.name, msg)
+        runCatching {
+            when (level) {
+                LogLevel.VERBOSE -> Log.v(obj.name, msg)
+                LogLevel.DEBUG -> Log.d(obj.name, msg)
+                LogLevel.INFO -> Log.i(obj.name, msg)
+                LogLevel.WARN -> Log.w(obj.name, msg)
+                LogLevel.ERR -> Log.e(obj.name, msg)
             }
-
-            LogLevel.DEBUG -> {
-                Log.d(obj.name, msg)
-            }
-
-            LogLevel.INFO -> {
-                Log.i(obj.name, msg)
-            }
-
-            LogLevel.WARN -> {
-                Log.w(obj.name, msg)
-            }
-
-            LogLevel.ERR -> {
-                Log.e(obj.name, msg)
-            }
+        }.onFailure {
+            println("[${level.name}] ${obj.name}: $msg")
         }
     }
 }

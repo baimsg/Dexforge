@@ -34,4 +34,19 @@ class IpcProtocolTest {
         // Disconnected state should fallback to current process UID (> 0)
         assertNotNull(uid)
     }
+
+    @Test
+    fun testCheckCrossUserPermissionDoesNotThrowForUserZero() {
+        // User 0 is valid and checkCrossUserPermission must not throw IllegalStateException
+        val result = com.baimsg.android.self.SelfPermissions.checkCrossUserPermission(0, false, 0)
+        assertEquals(true, result)
+    }
+
+    @Test
+    fun testGetAllUsersFallbackNeverEmpty() {
+        val userIds = Users.getAllUserIds()
+        assertNotNull(userIds)
+        assertFalse(userIds.isEmpty())
+        assertEquals(0, userIds[0])
+    }
 }

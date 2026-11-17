@@ -11,6 +11,7 @@ import com.baimsg.android.ipc.LocalServices
 import com.baimsg.android.ipc.ProxyBinder
 import com.baimsg.android.self.SelfPermissions
 import com.baimsg.common.ktx.log.logD
+import com.baimsg.common.ktx.log.logW
 import com.baimsg.common.ktx.packageutils.isAtLeastAndroid10
 import java.util.Collections
 
@@ -26,14 +27,20 @@ public object Users {
 
     /**
      * 获取所有用户列表。
+     * 若在非 Root 或特权受限环境（如小米澎湃OS/MIUI）下无 MANAGE_USERS / CREATE_USERS 权限，
+     * 自动回退至单用户兜底（User 0 / 当前主用户），确保不会返回空列表导致扫描逻辑跳过。
      */
     public fun getAllUsers(): List<UserInfo> {
         synchronized(sUserInfoList) {
             if (sUserInfoList.isEmpty() || sUnprivilegedMode) {
-                val userManager = IUserManager.Stub.asInterface(ProxyBinder.getService(Context.USER_SERVICE))
-                if (SelfPermissions.checkSelfOrRemotePermission(ManifestCompat.Permission.MANAGE_USERS) ||
+                val userManager = runCatching {
+                    IUserManager.Stub.asInterface(ProxyBinder.getService(Context.USER_SERVICE))
+                }.getOrNull()
+
+                if (userManager != null && (
+                    SelfPermissions.checkSelfOrRemotePermission(ManifestCompat.Permission.MANAGE_USERS) ||
                     SelfPermissions.checkSelfOrRemotePermission(ManifestCompat.Permission.CREATE_USERS)
-                ) {
+                )) {
                     if (sUnprivilegedMode) {
                         sUnprivilegedMode = false
                         sUserInfoList.clear()
@@ -43,23 +50,60 @@ public object Users {
                         userInfoList = userManager.getUsers(true)
                     }.onFailure {
                         if (isAtLeastAndroid10) {
-                            userInfoList = userManager.getUsers(true, true, true)
+                            runCatching {
+                                userInfoList = userManager.getUsers(true, true, true)
+                            }
                         }
                     }
                     sUserInfoList.addAll(userInfoList.map { it.asUserInfo() })
                 }
+
                 if (sUserInfoList.isEmpty()) {
                     sUnprivilegedMode = true
                     logD("Could not fetch list of users using privileged mode, falling back to no-root check")
-                    sUserInfoList.addAll(
-                        userManager.getProfiles(
-                            UserHandleHidden.getUserId(getSelfOrRemoteUid()), false
-                        ).map { it.asUserInfo() }
-                    )
+                    if (userManager != null) {
+                        runCatching {
+                            userManager.getProfiles(
+                                UserHandleHidden.getUserId(getSelfOrRemoteUid()), false
+                            ).map { it.asUserInfo() }
+                        }.onSuccess { profiles ->
+                            sUserInfoList.addAll(profiles)
+                        }.onFailure { e ->
+                            logW("Failed to getProfiles from IUserManager: ${e.message}")
+                        }
+                    }
+                }
+
+                // 终极兜底：当在小米澎湃OS/MIUI或受限沙箱下运行导致用户列表依然为空时，
+                // 保证至少返回当前主用户(User 0)，避免上层循环执行 0 次
+                if (sUserInfoList.isEmpty()) {
+                    val defaultUserId = runCatching { UserHandleHidden.myUserId() }.getOrDefault(0)
+                    val currentHandle = runCatching { Process.myUserHandle() }.getOrNull()
+                        ?: runCatching {
+                            UserHandle::class.java.getConstructor(Int::class.javaPrimitiveType)
+                                .newInstance(defaultUserId)
+                        }.getOrNull()
+
+                    if (currentHandle != null) {
+                        sUserInfoList.add(
+                            UserInfo(
+                                userHandle = currentHandle,
+                                id = defaultUserId,
+                                name = "Owner"
+                            )
+                        )
+                    }
                 }
             }
             return sUserInfoList.toList()
         }
+    }
+
+    /**
+     * 获取所有可用的用户 ID 数组，最少返回包含主用户 [0] 的数组。
+     */
+    public fun getAllUserIds(): IntArray {
+        return getAllUsers().map { it.id }.ifEmpty { listOf(0) }.toIntArray()
     }
 
     public fun getUserHandle(@UserIdInt userId: Int): UserHandle? {
@@ -69,7 +113,19 @@ public object Users {
                     return userHandle
                 }
             }
-            return null
+            val defaultUserId = runCatching { UserHandleHidden.myUserId() }.getOrDefault(0)
+            return if (userId == defaultUserId) {
+                runCatching { Process.myUserHandle() }.getOrNull()
+                    ?: runCatching {
+                        UserHandle::class.java.getConstructor(Int::class.javaPrimitiveType)
+                            .newInstance(userId)
+                    }.getOrNull()
+            } else {
+                runCatching {
+                    UserHandle::class.java.getConstructor(Int::class.javaPrimitiveType)
+                        .newInstance(userId)
+                }.getOrNull()
+            }
         }
     }
 

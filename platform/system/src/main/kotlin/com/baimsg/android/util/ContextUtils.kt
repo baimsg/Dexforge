@@ -14,6 +14,13 @@ public object ContextUtils {
 
     private var sContext: Context? = null
 
+    /**
+     * 手动显式注入全局 Context（如在 Application.onCreate 或测试用例中调用）。
+     */
+    public fun setContext(context: Context) {
+        sContext = getContextImpl(context)
+    }
+
     @SuppressLint("PrivateApi", "RestrictedApi")
     public fun getContext(): Context {
         if (sContext == null) {
@@ -22,13 +29,14 @@ public object ContextUtils {
             try {
                 val c = Class.forName("android.app.ActivityThread").getMethod("currentApplication")
                     .invoke(null) as? Context
-                sContext = getContextImpl(checkNotNull(c))
+                if (c != null) {
+                    sContext = getContextImpl(c)
+                }
             } catch (e: Exception) {
-                // Shall never happen
-                throw RuntimeException(e)
+                // Ignore
             }
         }
-        return checkNotNull(sContext)
+        return checkNotNull(sContext) { "ContextUtils context is not initialized!" }
     }
 
     public fun getDeContext(context: Context): Context {

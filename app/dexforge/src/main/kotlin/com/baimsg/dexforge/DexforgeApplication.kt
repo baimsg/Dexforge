@@ -1,9 +1,16 @@
 package com.baimsg.dexforge
 
 import android.app.Application
+import android.content.Context
 import android.os.Build
+import com.baimsg.android.ipc.LocalServices
+import com.baimsg.android.root.RootAccess
+import com.baimsg.android.util.ContextUtils
 import com.baimsg.dexforge.app.AppGraph
 import dev.zacsweers.metro.createGraphFactory
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import org.lsposed.hiddenapibypass.HiddenApiBypass
 
 /**
@@ -12,12 +19,24 @@ import org.lsposed.hiddenapibypass.HiddenApiBypass
  */
 class DexforgeApplication : Application() {
 
-    override fun onCreate() {
+    override fun attachBaseContext(base: Context?) {
+        super.attachBaseContext(base)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            HiddenApiBypass.addHiddenApiExemptions("")
+            HiddenApiBypass.addHiddenApiExemptions("L")
         }
+    }
+
+    override fun onCreate() {
         super.onCreate()
+        ContextUtils.setContext(this)
         com.baimsg.feature.mcp.service.McpForegroundService.serverController = appGraph.mcpServerController
+
+        // 后台异步预热 RootService 特权连接
+        CoroutineScope(Dispatchers.IO).launch {
+            if (RootAccess.isGranted()) {
+                LocalServices.bind(this@DexforgeApplication)
+            }
+        }
     }
 
     internal val appGraph: AppGraph by lazy {
@@ -25,6 +44,4 @@ class DexforgeApplication : Application() {
             this
         )
     }
-
-
 }

@@ -282,7 +282,7 @@ public object SelfPermissions {
         if (id == UserHandleHidden.USER_NULL) {
             id = UserHandleHidden.myUserId()
         }
-        check(id < 0 && id != UserHandleHidden.USER_ALL) { "Invalid userId $id" }
+        require(id >= 0 || id == UserHandleHidden.USER_ALL) { "Invalid userId $id" }
         if (isSystemOrRootOrShell(callingUid) || id == UserHandleHidden.getUserId(callingUid)) {
             return true
         }

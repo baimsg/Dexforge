@@ -126,9 +126,15 @@ public object PackageManagerCompat {
 
     @JvmStatic
     public val DEFAULT_FLAG: Int by lazy {
-        (GET_SIGNING_CERTIFICATES or PackageManager.GET_ACTIVITIES or PackageManager.GET_RECEIVERS or PackageManager.GET_PROVIDERS or PackageManager.GET_SERVICES or PackageManager.GET_META_DATA or MATCH_DISABLED_COMPONENTS
-
-                )
+        GET_SIGNING_CERTIFICATES or
+            PackageManager.GET_ACTIVITIES or
+            PackageManager.GET_RECEIVERS or
+            PackageManager.GET_PROVIDERS or
+            PackageManager.GET_SERVICES or
+            PackageManager.GET_META_DATA or
+            MATCH_DISABLED_COMPONENTS or
+            MATCH_UNINSTALLED_PACKAGES or
+            MATCH_STATIC_SHARED_AND_SDK_LIBRARIES
     }
 
     @JvmStatic
@@ -142,52 +148,110 @@ public object PackageManagerCompat {
     @JvmStatic
     public suspend fun getInstalledPackages(flags: Int = DEFAULT_FLAG, @UserIdInt userId: Int): List<PackageInfo> =
         withContext(Dispatchers.IO) {
-            val pm = getPackageManager()
-            // 在这里，我们牺牲了性能来修复某些设备中 Binder 事务限制太小的问题.
-            val refPackages: List<PackageInfo> = getInstalledPackagesInternal(pm, flags and NEEDED_FLAGS, userId)
+            val pm = runCatching { getPackageManager() }.getOrNull()
+            if (pm != null) {
+                // 在这里，我们牺牲了性能来修复某些设备中 Binder 事务限制太小的问题.
+                val refFlags = flags and NEEDED_FLAGS
+                val refPackages: List<PackageInfo> = getInstalledPackagesInternal(pm, refFlags, userId)
+                val packages: List<PackageInfo> = getInstalledPackagesInternal(pm, flags, userId)
 
-            val packages: List<PackageInfo> = getInstalledPackagesInternal(pm, flags, userId)
+                if (packages.isNotEmpty() && packages.size == refPackages.size) {
+                    // 所有内容均已正确加载
+                    return@withContext packages
+                }
+                if (packages.size > refPackages.size) {
+                    // 理论上不可能，记录异常但避免中断正常流程
+                    val packageInfoSet: MutableSet<String> = HashSet(packages.size)
+                    packages.forEach { packageInfoSet.add(it.packageName) }
+                    val refPackageSet: MutableSet<String> = HashSet(refPackages.size)
+                    refPackages.forEach { refPackageSet.add(it.packageName) }
+                    packageInfoSet.removeAll(refPackageSet)
+                    logE("Loaded extra packages: $packageInfoSet")
+                }
+                if (refPackages.isNotEmpty()) {
+                    logW(
+                        "Could not fetch installed packages for user $userId using getInstalledPackages(), using workaround"
+                    )
+                    val result = buildList {
+                        refPackages.forEachIndexed { index, packageInfo ->
+                            val packageName = packageInfo.packageName
+                            runCatching {
+                                add(getPackageInfo(pm, packageName, flags, userId))
+                            }.onFailure {
+                                logE(
+                                    "Could not retrieve package info for $packageName and user $userId"
+                                )
+                            }
+                            if (index % 100 == 0) {
+                                // 防止 DeadObjectException
+                                delay(300)
+                            }
+                        }
+                    }
+                    if (result.isNotEmpty()) {
+                        return@withContext result
+                    }
+                }
+            }
 
-            if (packages.size == refPackages.size) {
-                // 所有内容均已正确加载
-                return@withContext packages
+            // 终极 SDK 兜底：当运行在小米澎湃OS (HyperOS) / MIUI 非 Root 环境或系统隐藏 Binder 接口拦截时，
+            // 降级使用标准 Android SDK PackageManager 获取已安装应用
+            logW("AIDL getInstalledPackages returned empty for user $userId, falling back to Android SDK PackageManager")
+            val sdkResult = getInstalledPackagesFromSdk(flags)
+            if (sdkResult.isNotEmpty()) {
+                return@withContext sdkResult
             }
-            if (packages.size > refPackages.size) {
-                //永远不应该发生
-                val packageInfoSet: MutableSet<String> = HashSet(packages.size)
-                packages.forEach {
-                    packageInfoSet.add(it.packageName)
-                }
-                val refPackageSet: MutableSet<String> = HashSet(refPackages.size)
-                refPackages.forEach {
-                    refPackageSet.add(it.packageName)
-                }
-                packageInfoSet.removeAll(refPackageSet)
-                logE("Loaded extra packages: $packageInfoSet")
-                throw IllegalStateException(
-                    "Retrieved ${packages.size} packages out of ${refPackages.size} applications which is impossible"
-                )
-            }
-            logW(
-                "Could not fetch installed packages for user $userId using getInstalledPackages(), using workaround"
-            )
-            buildList {
-                refPackages.forEachIndexed { index, packageInfo ->
-                    val packageName = packageInfo.packageName
-                    runCatching {
-                        add(getPackageInfo(pm, packageName, flags, userId))
-                    }.onFailure {
-                        logE(
-                            "Could not retrieve package info for $packageName and user $userId"
-                        )
-                    }
-                    if (index % 100 == 0) {
-                        // 防止 DeadObjectException
-                        delay(300)
-                    }
-                }
-            }
+
+            emptyList()
         }
+
+    /**
+     * 通过标准 Android SDK 兜底获取已安装的包列表（分级降低 flags 防止事务过大或权限被拒）。
+     */
+    @JvmStatic
+    private fun getInstalledPackagesFromSdk(flags: Int): List<PackageInfo> {
+        val context = runCatching { ContextUtils.getContext() }.getOrNull() ?: return emptyList()
+        val sdkPm = context.packageManager ?: return emptyList()
+
+        // 1. 尝试使用请求的完整 flags
+        val primaryAttempt = runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                sdkPm.getInstalledPackages(PackageManager.PackageInfoFlags.of(flags.toLong()))
+            } else {
+                @Suppress("DEPRECATION")
+                sdkPm.getInstalledPackages(flags)
+            }
+        }.getOrNull()
+
+        if (!primaryAttempt.isNullOrEmpty()) {
+            return primaryAttempt
+        }
+
+        // 2. 降级使用 GET_META_DATA
+        val metaDataAttempt = runCatching {
+            val metaFlag = PackageManager.GET_META_DATA
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                sdkPm.getInstalledPackages(PackageManager.PackageInfoFlags.of(metaFlag.toLong()))
+            } else {
+                @Suppress("DEPRECATION")
+                sdkPm.getInstalledPackages(metaFlag)
+            }
+        }.getOrNull()
+
+        if (!metaDataAttempt.isNullOrEmpty()) {
+            return metaDataAttempt
+        }
+
+        // 3. 终极降级：flags = 0
+        return runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                sdkPm.getInstalledPackages(PackageManager.PackageInfoFlags.of(0L))
+            } else {
+                @Suppress("DEPRECATION")
+                sdkPm.getInstalledPackages(0)
+            }
+        }.getOrElse { emptyList() }
+    }
 
     /**
      * 获取已安装的包信息列表
@@ -202,10 +266,28 @@ public object PackageManagerCompat {
         @UserIdInt userHandle: Int,
     ): List<PackageInfo> {
         return runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                pm.getInstalledPackages(flags.toLong(), userHandle).list
-            } else pm.getInstalledPackages(flags, userHandle).list
+            callPmGetInstalledPackages(pm, flags, userHandle)
+        }.recoverCatching { e ->
+            logW("pm.getInstalledPackages failed with flags 0x${flags.toHexStringEfficient(false)}: ${e.message}")
+            if ((flags and MATCH_UNINSTALLED_PACKAGES) != 0) {
+                val stripped = flags and MATCH_UNINSTALLED_PACKAGES.inv()
+                callPmGetInstalledPackages(pm, stripped, userHandle)
+            } else {
+                emptyList()
+            }
         }.getOrElse { emptyList() }
+    }
+
+    private fun callPmGetInstalledPackages(
+        pm: IPackageManager,
+        flags: Int,
+        @UserIdInt userHandle: Int,
+    ): List<PackageInfo> {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.getInstalledPackages(flags.toLong(), userHandle)?.list ?: emptyList()
+        } else {
+            pm.getInstalledPackages(flags, userHandle)?.list ?: emptyList()
+        }
     }
 
     /**
@@ -280,7 +362,19 @@ public object PackageManagerCompat {
                 flags and (PackageManager.GET_ACTIVITIES or PackageManager.GET_SERVICES or PackageManager.GET_PROVIDERS or PackageManager.GET_RECEIVERS or PackageManager.GET_PERMISSIONS).inv()
             info = getPackageInfoInternal(pm, packageName, strippedFlags, userId)
             if (info == null) {
-                // 此时，它应该返回包信息
+                // 尝试使用官方 Android SDK PackageManager 兜底获取
+                val sdkInfo = runCatching {
+                    val context = ContextUtils.getContext()
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        context.packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(flags.toLong()))
+                    } else {
+                        @Suppress("DEPRECATION")
+                        context.packageManager.getPackageInfo(packageName, flags)
+                    }
+                }.getOrNull()
+                if (sdkInfo != null) {
+                    return sdkInfo
+                }
                 // 返回 null 表示即使主要标志已被剥离，它仍然再次失败
                 throw PackageManager.NameNotFoundException(
                     "Could not retrieve info for package $packageName with flags 0x${strippedFlags.toHexStringEfficient(false)} for user $userId"

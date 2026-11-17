@@ -10,6 +10,7 @@ android {
 
 dependencies {
     implementation(projects.framework.common)
+    implementation(projects.platform.system)
     implementation(projects.data.domain)
 
     implementation(projects.framework.routing)

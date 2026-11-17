@@ -2,7 +2,10 @@ package com.baimsg.domain.interactors
 
 import android.content.pm.PackageInfo
 import com.baimsg.android.compat.PackageManagerCompat
+import com.baimsg.android.ipc.LocalServices
+import com.baimsg.android.root.RootAccess
 import com.baimsg.android.users.Users
+import com.baimsg.android.util.ContextUtils
 import com.baimsg.common.coroutines.AppCoroutineDispatchers
 import com.baimsg.common.ktx.bool.isTrue
 import com.baimsg.common.ktx.log.logE
@@ -15,6 +18,7 @@ import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onCompletion
@@ -32,28 +36,47 @@ public class InitializedApps(
 
     override fun createObservable(params: Unit): Flow<Init> = flow {
         emit(Init.Uninitialized)
-        if (preferencesDataStore.initializedApps.get().isTrue()) {
+        val isInitialized = preferencesDataStore.initializedApps.get().isTrue()
+        val hasAppsInDb = if (isInitialized) {
+            appDataRepository.getAllApp(loadSettings = false).firstOrNull()?.isNotEmpty() == true
+        } else false
+
+        if (isInitialized && hasAppsInDb) {
             emit(Init.Initializing(1f))
         } else {
-            appDataRepository.deleteAllApp()
-            // 遍历所有用户 id
-            Users.getAllUsers().map { it.id }.forEach userIds@{ userId ->
+            // 若设备已获得 Root 授权且特权服务尚未连接，尝试预连接特权隧道
+            if (RootAccess.isGranted() && !LocalServices.isAlive()) {
+                runCatching {
+                    LocalServices.bind(ContextUtils.getContext(), timeoutMs = 2500L)
+                }
+            }
+
+            val userIds = Users.getAllUsers().map { it.id }.ifEmpty { listOf(0) }
+            val allPackages = mutableListOf<PackageInfo>()
+            userIds.forEach userIds@{ userId ->
                 val packageInfoList: List<PackageInfo> = try {
                     PackageManagerCompat.getInstalledPackages(userId = userId)
                 } catch (e: Exception) {
                     logE("Could not retrieve package info list for user $userId", e)
                     return@userIds
                 }
-                logE("init 2")
-                packageInfoList.forEachIndexed packages@{ index, packageInfo ->
+                allPackages.addAll(packageInfoList)
+            }
+
+            if (allPackages.isNotEmpty()) {
+                appDataRepository.deleteAllApp()
+                allPackages.forEachIndexed { index, packageInfo ->
                     PackInfoCache[packageInfo.packageName] = packageInfo
                     val app = packageInfo.asApp()
-                    emit(Init.Initializing((index + 1) / packageInfoList.size.toFloat()))
+                    emit(Init.Initializing((index + 1) / allPackages.size.toFloat()))
                     appDataRepository.insertApp(app)
                 }
+                preferencesDataStore.initializedApps.set(value = true)
+            } else {
+                logE("No packages retrieved during initialization! Keeping initialized=false to allow retry.")
+                emit(Init.Error(IllegalStateException("No installed packages could be retrieved")))
             }
         }
-        preferencesDataStore.initializedApps.set(value = true)
     }
         .onCompletion {
             if (it == null) {
