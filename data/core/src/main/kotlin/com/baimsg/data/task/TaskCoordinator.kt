@@ -1,0 +1,141 @@
+package com.baimsg.data.task
+
+import com.baimsg.android.policy.PolicyManager
+import com.baimsg.android.process.ProcessController
+import com.baimsg.android.root.RootAccess
+import com.baimsg.android.root.RootFileUtils
+import com.baimsg.model.task.TaskConfig
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
+
+/**
+ * DexForge 任务编排与生命周期总协调器（Task Coordinator）。
+ *
+ * ## 架构定位与业务职责
+ * 本协调器作为 DexForge 核心业务层（Core Domain）的统一对外门面（Facade），
+ * 负责打通应用层、底层系统特权管道与 AOSP ART 文件协议之间的完整闭环：
+ * 1. **权限前置核验**：确保设备具备完整的 Root 执行能力；
+ * 2. **编译策略协调**：自动联动 [PolicyManager] 确保目标应用豁免 AOT 预编译（no-dexopt）；
+ * 3. **安全配置注入**：联动 [TaskConfigInjector] 向目标应用私有目录写入符合 Protocol V1 规范的 `task.json` 并修复 UID 访问权；
+ * 4. **冷启动触发执行**：通过 [ProcessController] 强杀旧进程并拉起入口组件，使 ART 触发 `OnAppBind` 钩子进入脱壳逻辑；
+ * 5. **实时协议追踪**：挂载 [TaskObserver]，向表现层（Circuit Presenter）或 MCP Server 暴露统一的响应式执行流 [Flow]；
+ * 6. **产物归档与导出**：任务完成后自动提取 `artifacts/` 中的 DEX 产物并导出至指定公共目录。
+ */
+@Inject
+@SingleIn(AppScope::class)
+public class TaskCoordinator(
+    private val injector: TaskConfigInjector,
+    private val observer: TaskObserver,
+) {
+
+    /**
+     * 一键式创建并启动脱壳/恢复任务，并返回实时监听流。
+     *
+     * @param packageName 目标应用的完整包名
+     * @param config 符合 DexForge Protocol V1 规范的不可变任务配置
+     * @param targetActivity 可选的入口 Activity 类名；若不指定则通过系统 Launcher 模拟点击启动
+     * @param autoEnableNoDexopt 是否自动将目标应用加入 `no-dexopt` 白名单，默认为 true
+     * @return 成功则返回持续发射 [TaskExecutionSnapshot] 快照的冷流，失败则返回异常
+     */
+    public suspend fun startTask(
+        packageName: String,
+        config: TaskConfig,
+        targetActivity: String? = null,
+        autoEnableNoDexopt: Boolean = true,
+    ): Result<Flow<TaskExecutionSnapshot>> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(packageName.isNotBlank()) { "PackageName cannot be blank" }
+            require(config.task.id.isNotBlank()) { "Task ID cannot be blank" }
+
+            // 1. 检查并确保拥有 Root 权限
+            if (!RootAccess.isGranted()) {
+                val granted = RootAccess.request()
+                if (!granted) {
+                    throw SecurityException("Root access is required to run DexForge tasks")
+                }
+            }
+
+            // 2. 检查并按需配置 no-dexopt 免编译策略
+            if (autoEnableNoDexopt) {
+                if (!PolicyManager.isNoDexoptEnabled(packageName)) {
+                    PolicyManager.enableNoDexopt(packageName).getOrThrow()
+                }
+            }
+
+            // 3. 强杀目标应用旧进程，保证内存环境纯净
+            ProcessController.forceStop(packageName).getOrThrow()
+
+            // 4. 将 task.json 配置注入到目标应用私有沙箱目录中，并修复 UID 属组
+            injector.inject(packageName = packageName, config = config).getOrThrow()
+
+            // 5. 显式冷启动目标应用，触发 VMRuntime.OnAppBind
+            ProcessController.launch(packageName = packageName, mainActivityClass = targetActivity).getOrThrow()
+
+            // 6. 推导任务输出目录并启动异步观察流
+            val taskDir = "${config.output.root}/tasks/${config.task.id}"
+            observer.observe(taskDir = taskDir, targetPackage = packageName)
+        }
+    }
+
+    /**
+     * 强行终止正在运行中的脱壳任务并清理现场。
+     *
+     * 步骤：
+     * 1. 杀死目标应用进程；
+     * 2. 清除应用私有目录中的 `config.json`，避免应用恢复日常使用时被二次劫持。
+     *
+     * @param packageName 目标应用包名
+     * @return 操作结果
+     */
+    public suspend fun stopTask(packageName: String): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(packageName.isNotBlank()) { "PackageName cannot be blank" }
+
+            // 1. 强杀目标应用
+            ProcessController.forceStop(packageName).getOrThrow()
+
+            // 2. 清理配置文件
+            injector.clean(packageName).getOrThrow()
+        }
+    }
+
+    /**
+     * 导出指定任务已生成的 DEX 产物至目标目录。
+     *
+     * 将任务目录 `<taskDir>/artifacts/dex/` 或 `<taskDir>/artifacts/patched/` 下的所有 `.dex` 文件
+     * 复制到目标导出路径（例如 `/sdcard/Download/Dexforge/<task_id>/`）。
+     *
+     * @param taskDir 任务输出的绝对根目录
+     * @param destinationDir 导出的目标目录
+     * @return 导出的文件路径列表
+     */
+    public suspend fun exportArtifacts(
+        taskDir: String,
+        destinationDir: String,
+    ): Result<List<String>> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(taskDir.isNotBlank()) { "TaskDir cannot be blank" }
+            require(destinationDir.isNotBlank()) { "DestinationDir cannot be blank" }
+
+            RootFileUtils.mkdirs(destinationDir).getOrThrow()
+
+            val candidates = listOf(
+                "$taskDir/artifacts/patched", // 优先查找 Restore 还原产物
+                "$taskDir/artifacts/dex",     // 其次查找 Discover 原始产物
+            )
+
+            for (candidateDir in candidates) {
+                if (RootFileUtils.exists(candidateDir)) {
+                    RootFileUtils.copy("$candidateDir/*.dex", destinationDir)
+                }
+            }
+
+            // 查询目标目录中已复制出来的所有 DEX 绝对路径
+            RootFileUtils.listFiles("$destinationDir/*.dex").getOrDefault(emptyList())
+        }
+    }
+}

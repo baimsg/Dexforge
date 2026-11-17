@@ -14,7 +14,7 @@ dependencies {
     api(projects.data.database)
     api(projects.data.datastore)
 
-    implementation(projects.platform.android)
+    implementation(projects.platform.system)
     implementation(libs.ktor.clientCore)
     implementation(libs.androidx.roomPaging)
 }
