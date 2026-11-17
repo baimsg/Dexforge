@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.Cable
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.School
@@ -20,6 +21,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -28,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.baimsg.android.ipc.LocalServices
 import com.baimsg.android.root.RootAccess
 import com.baimsg.common.strings.Lang
 import com.baimsg.common.strings.Strings
@@ -53,6 +56,7 @@ public data class SettingsUiState(
     public val rootGranted: Boolean,
     public val isRequestingRoot: Boolean,
     public val rootRequestFailed: Boolean,
+    public val rootServiceActive: Boolean,
     public val mcpRunning: Boolean,
     public val mcpPort: Int,
     public val mcpActiveClients: Int,
@@ -66,13 +70,14 @@ public sealed interface SettingsUiEvent : CircuitUiEvent {
     public data object Back : SettingsUiEvent
     public data object OpenTutorial : SettingsUiEvent
     public data object RequestRoot : SettingsUiEvent
+    public data object ConnectRootService : SettingsUiEvent
     public data object ToggleMcpServer : SettingsUiEvent
 }
 
 /**
  * 设置界面业务 Presenter（Settings Presenter）。
  *
- * 负责监听与控制 Root 提权授权、引导重看以及内置 MCP SSE 服务端的开关与前台常驻服务调度。
+ * 负责监听与控制 Root 提权授权、特权 Binder 隧道 (Root Service)、引导重看以及内置 MCP SSE 服务端的开关与前台常驻服务调度。
  */
 @CircuitInject(SettingsScreen::class, AppScope::class)
 @Composable
@@ -86,14 +91,22 @@ public fun SettingsPresenter(
     var rootRequestFailed by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
 
+    val rootServiceActive by LocalServices.state.collectAsState()
     val mcpRunning by mcpController.isRunning.collectAsState()
     val mcpPort by mcpController.port.collectAsState()
     val mcpActiveClients by mcpController.activeClientCount.collectAsState()
+
+    LaunchedEffect(rootGranted) {
+        if (rootGranted && !LocalServices.isAlive()) {
+            LocalServices.bind(application)
+        }
+    }
 
     return SettingsUiState(
         rootGranted = rootGranted,
         isRequestingRoot = isRequestingRoot,
         rootRequestFailed = rootRequestFailed,
+        rootServiceActive = rootServiceActive,
         mcpRunning = mcpRunning,
         mcpPort = mcpPort,
         mcpActiveClients = mcpActiveClients,
@@ -113,6 +126,9 @@ public fun SettingsPresenter(
                         try {
                             rootGranted = RootAccess.request()
                             rootRequestFailed = !rootGranted
+                            if (rootGranted) {
+                                LocalServices.bind(application)
+                            }
                         } catch (cancellation: CancellationException) {
                             throw cancellation
                         } catch (_: Throwable) {
@@ -121,6 +137,14 @@ public fun SettingsPresenter(
                         } finally {
                             isRequestingRoot = false
                         }
+                    }
+                }
+            }
+
+            SettingsUiEvent.ConnectRootService -> {
+                if (rootGranted && !rootServiceActive) {
+                    coroutineScope.launch {
+                        LocalServices.bind(application)
                     }
                 }
             }
@@ -204,6 +228,30 @@ public fun SettingsUi(
                 modifier = Modifier.clickable(
                     enabled = !state.rootGranted && !state.isRequestingRoot,
                     onClick = { state.eventSink(SettingsUiEvent.RequestRoot) },
+                ),
+            )
+
+            // 特权 Binder 隧道 (Root Service)
+            ListItem(
+                headlineContent = { Text("特权 Binder 隧道 (Root Service)") },
+                supportingContent = {
+                    Text(
+                        when {
+                            state.rootServiceActive -> "已连接 (UID: 0) | 系统级 API 直接通过 Binder IPC 特权执行"
+                            state.rootGranted -> "未连接 (点击连接) | 当前通过 Shell 命令行执行"
+                            else -> "未就绪 | 需要先授予 Root 权限"
+                        },
+                    )
+                },
+                leadingContent = {
+                    Icon(
+                        imageVector = Icons.Outlined.Cable,
+                        contentDescription = null,
+                    )
+                },
+                modifier = Modifier.clickable(
+                    enabled = state.rootGranted && !state.rootServiceActive,
+                    onClick = { state.eventSink(SettingsUiEvent.ConnectRootService) },
                 ),
             )
 

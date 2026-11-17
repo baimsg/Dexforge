@@ -34,6 +34,12 @@ licensee {
     ignoreDependencies("com.github.topjohnwu.libsu", "core") {
         because("issues with JitPack")
     }
+    ignoreDependencies("com.github.topjohnwu.libsu", "service") {
+        because("issues with JitPack")
+    }
+    ignoreDependencies("com.github.topjohnwu.libsu", "nio") {
+        because("issues with JitPack")
+    }
 
     unusedAction(UnusedAction.IGNORE)
 }

@@ -1,5 +1,7 @@
 package com.baimsg.android.process
 
+import com.baimsg.android.compat.PackageManagerCompat
+import com.baimsg.android.ipc.LocalServices
 import com.topjohnwu.superuser.Shell
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -21,8 +23,8 @@ public object ProcessController {
     /**
      * 强行终止（Force-stop）指定包名的所有进程。
      *
-     * 相当于执行 `am force-stop <package>`，系统会杀死属于该包的所有活动组件、后台服务及多进程实例，
-     * 并重置其应用运行时状态。
+     * 优先通过 [LocalServices] 的 Root Binder 兼容层（[PackageManagerCompat.forceStopPackage]）
+     * 实施微秒级强杀；若特权服务尚未连接，则自动降级为 `su -c am force-stop <package>` 执行。
      *
      * @param packageName 需要停止的目标应用包名
      * @return 执行结果
@@ -30,6 +32,18 @@ public object ProcessController {
     public suspend fun forceStop(packageName: String): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
             require(packageName.isNotBlank()) { "PackageName cannot be blank" }
+
+            // 优先走特权 Binder 隧道，避免 fork 子进程与字符串解析开销
+            if (LocalServices.isAlive()) {
+                val binderResult = runCatching {
+                    PackageManagerCompat.forceStopPackage(packageName, 0)
+                }
+                if (binderResult.isSuccess) {
+                    return@runCatching
+                }
+            }
+
+            // 后备降级：通过 su 命令行执行 am force-stop
             val result = Shell.cmd("am force-stop '$packageName'").exec()
             if (!result.isSuccess) {
                 throw IllegalStateException("Failed to force-stop $packageName: ${result.err.joinToString("\n")}")

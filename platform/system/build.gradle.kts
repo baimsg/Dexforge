@@ -8,6 +8,7 @@ plugins {
 android {
     buildFeatures {
         buildConfig = true
+        aidl = true
     }
 }
 
@@ -19,5 +20,9 @@ dependencies {
     implementation(projects.framework.apk)
     implementation(libs.androidx.appCompat)
     implementation(libs.libsu.core)
+    implementation(libs.libsu.service)
+    implementation(libs.libsu.nio)
     implementation(libs.okIo)
+
+    testImplementation(libs.junit)
 }

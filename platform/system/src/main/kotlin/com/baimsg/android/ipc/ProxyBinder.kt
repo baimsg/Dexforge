@@ -1,5 +1,6 @@
 package com.baimsg.android.ipc
 
+import android.os.Build
 import android.os.IBinder
 import android.os.IInterface
 import android.os.Parcel
@@ -10,17 +11,22 @@ import java.io.FileDescriptor
 import java.util.Collections
 
 /**
- * Create by Baimsg on 2024/4/22
+ * 跨进程 Binder 代理与特权调用中间件（Proxy Binder）。
  *
- **/
-internal class ProxyBinder(private val original: IBinder) : IBinder {
+ * ## 原理与路由机制
+ * 1. 包装真实的系统服务 [IBinder]；
+ * 2. 当 [LocalServices.isAlive] 为 true 时，将 [transact] 调用重新封包为 [PROXY_BINDER_TRANSACT_CODE]，
+ *    中转交由运行在 Root (UID 0) 环境下的 [DexForgeRootService] 执行，实现真正的特权提升；
+ * 3. 当特权服务未连接时，作为安全后备直接调用目标 Binder 的本地普通 transact。
+ */
+public class ProxyBinder(private val original: IBinder) : IBinder {
 
-    companion object {
-        const val PROXY_BINDER_TRANSACT_CODE = 2
+    public companion object {
+        public const val PROXY_BINDER_TRANSACT_CODE: Int = 2
 
         private val sServiceCache: MutableMap<String, IBinder> = Collections.synchronizedMap(ArrayMap())
 
-        fun getService(serviceName: String): IBinder {
+        public fun getService(serviceName: String): IBinder {
             return sServiceCache[serviceName]?.let {
                 ProxyBinder(it)
             } ?: ServiceManager.getService(serviceName).let {
@@ -29,7 +35,7 @@ internal class ProxyBinder(private val original: IBinder) : IBinder {
             }
         }
 
-        fun getUnprivilegedService(serviceName: String): IBinder {
+        public fun getUnprivilegedService(serviceName: String): IBinder {
             return sServiceCache[serviceName]?.let {
                 ProxyBinder(it)
             } ?: ServiceManager.getService(serviceName).let {
@@ -37,7 +43,6 @@ internal class ProxyBinder(private val original: IBinder) : IBinder {
                 it
             }
         }
-
     }
 
     override fun getInterfaceDescriptor(): String? {
@@ -71,24 +76,30 @@ internal class ProxyBinder(private val original: IBinder) : IBinder {
     }
 
     override fun transact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
-//        if (Ops.isPrivileged()) {
-//            if (!Ops.isReallyPrivileged()) {
-//                throw RemoteException("Root/ADB enabled but privileged service isn't alive.")
-//            }
-//            val newData = Parcel.obtain()
-//            try {
-//                newData.writeInterfaceToken(IRootServiceManager::class.java.getName())
-//                newData.writeStrongBinder(original)
-//                newData.writeInt(code)
-//                newData.appendFrom(data, 0, data.dataSize())
-//                // Transact via AMService
-//                LocalServices.getAmService().asBinder()
-//                    .transact(PROXY_BINDER_TRANSACT_CODE, newData, reply, flags)
-//            } finally {
-//                newData.recycle()
-//            }
-//            return true
-//        }
+        if (LocalServices.isAlive()) {
+            val rootService = LocalServices.getService()
+            if (rootService != null) {
+                val targetBinder = rootService.asBinder()
+                val newData = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    Parcel.obtain(targetBinder)
+                } else {
+                    Parcel.obtain()
+                }
+
+                try {
+                    newData.writeInterfaceToken(IRootServiceManager.DESCRIPTOR)
+                    newData.writeStrongBinder(original)
+                    newData.writeInt(code)
+                    newData.writeInt(flags)
+                    newData.appendFrom(data, 0, data.dataSize())
+
+                    targetBinder.transact(PROXY_BINDER_TRANSACT_CODE, newData, reply, 0)
+                } finally {
+                    newData.recycle()
+                }
+                return true
+            }
+        }
         // 运行非特权代码作为后备方法
         return original.transact(code, data, reply, flags)
     }
@@ -103,5 +114,4 @@ internal class ProxyBinder(private val original: IBinder) : IBinder {
 
     override fun unlinkToDeath(recipient: IBinder.DeathRecipient, flags: Int): Boolean =
         original.unlinkToDeath(recipient, flags)
-
 }

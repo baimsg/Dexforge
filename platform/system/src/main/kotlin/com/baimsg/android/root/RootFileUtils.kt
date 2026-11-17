@@ -1,18 +1,19 @@
 package com.baimsg.android.root
 
 import android.util.Base64
+import com.baimsg.android.ipc.LocalServices
 import com.topjohnwu.superuser.Shell
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.nio.charset.StandardCharsets
 
 /**
- * 基于 libsu Root Shell 的特权文件系统操作工具类。
+ * 基于 libsu Root Shell 与特权 NIO 文件系统的文件操作工具类。
  *
  * 在 Android 系统中，受沙箱安全隔离限制，普通应用进程无法直接读写其他应用的私有目录（例如 `/data/data/<package>/`）
  * 以及系统保留目录（例如 `/data/misc/installd/` 和 `/data/local/tmp/`）。
- * 本工具类通过提权的 Root Shell 执行安全的文件读写、目录创建以及所有权和权限修复（chown/chmod），
- * 确保配置能够被目标应用的 UID 正常读取，同时避免 shell 参数注入风险。
+ * 本工具类优先使用 [LocalServices] 提供的特权 NIO 文件系统进行强类型直接读写；
+ * 当特权服务尚未就绪时，透明降级至提权的 Root Shell 执行安全的文件读写与所有权修复（chown/chmod）。
  */
 public object RootFileUtils {
 
@@ -71,6 +72,11 @@ public object RootFileUtils {
      */
     public suspend fun exists(path: String): Boolean = withContext(Dispatchers.IO) {
         if (path.isBlank()) return@withContext false
+        LocalServices.getFileSystemManager()?.let { fs ->
+            runCatching {
+                return@withContext fs.getFile(path).exists()
+            }
+        }
         val result = Shell.cmd("[ -e '$path' ]").exec()
         result.isSuccess
     }
@@ -84,6 +90,12 @@ public object RootFileUtils {
     public suspend fun mkdirs(dirPath: String): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
             require(dirPath.isNotBlank()) { "DirPath cannot be blank" }
+            LocalServices.getFileSystemManager()?.let { fs ->
+                val dir = fs.getFile(dirPath)
+                if (dir.exists() || dir.mkdirs()) {
+                    return@runCatching
+                }
+            }
             val result = Shell.cmd("mkdir -p '$dirPath'").exec()
             if (!result.isSuccess) {
                 throw IllegalStateException("Failed to mkdir $dirPath: ${result.err.joinToString("\n")}")
@@ -100,6 +112,12 @@ public object RootFileUtils {
     public suspend fun delete(path: String): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
             require(path.isNotBlank()) { "Path cannot be blank" }
+            LocalServices.getFileSystemManager()?.let { fs ->
+                val file = fs.getFile(path)
+                if (file.exists() && file.delete()) {
+                    return@runCatching
+                }
+            }
             val result = Shell.cmd("rm -rf '$path'").exec()
             if (!result.isSuccess) {
                 throw IllegalStateException("Failed to delete $path: ${result.err.joinToString("\n")}")
