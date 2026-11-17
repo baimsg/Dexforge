@@ -1,6 +1,7 @@
 package com.baimsg.dexforge.app
 
 import android.app.Application
+import com.baimsg.database.di.DatabaseBindings
 import com.baimsg.datastore.di.DataStoreBindings
 import com.slack.circuit.foundation.Circuit
 import com.slack.circuit.runtime.presenter.Presenter
@@ -18,7 +19,10 @@ import dev.zacsweers.metro.SingleIn
  */
 @DependencyGraph(
     scope = AppScope::class,
-    bindingContainers = [DataStoreBindings::class]
+    bindingContainers = [
+        DataStoreBindings::class,
+        DatabaseBindings::class,
+    ],
 )
 internal interface AppGraph {
 

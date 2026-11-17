@@ -3,4 +3,5 @@ plugins {
 }
 
 dependencies {
+    implementation(projects.platform.android)
 }

@@ -53,6 +53,7 @@ public fun AppInfo.asEntity(): AppInfoEntity = AppInfoEntity(
     targetSdkVersion = targetSdkVersion,
     certName = certName,
     certAlgo = certAlgo,
+    isInstalled = isInstalled,
     hasActivities = hasActivities,
     installedTime = installedTime,
     lastUpdatedTime = lastUpdatedTime,

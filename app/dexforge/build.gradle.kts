@@ -27,4 +27,6 @@ dependencies {
     implementation(libs.coil3.compose)
 
     implementation(libs.circuit.foundation)
+
+    implementation(libs.hiddenApiBypass)
 }

@@ -61,6 +61,7 @@ public class InitializedApps(
             }
         }
         .catch {
+            logE("Could not initialize apps", it)
             emit(Init.Error(it))
         }
         .distinctUntilChanged()
