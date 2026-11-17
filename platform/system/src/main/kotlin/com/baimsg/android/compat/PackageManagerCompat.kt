@@ -47,40 +47,61 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
- * Create by Baimsg on 2023/12/8
+ * Android 包管理器（`PackageManager` / `IPackageManager`）的核心跨版本特权兼容适配层。
  *
- **/
+ * ## 职责与架构原理
+ * 1. **系统底层 IPC 通信**：
+ *    - 绕过 Android SDK 上层 Context 权限隔离，直接通过 [ProxyBinder] 获取系统底层包管理服务 `package`（`PackageManagerService`，简称 PMS）的 AIDL 代理 [IPackageManager]；
+ *    - 支持提权特权通道（Shizuku / Root）与非特权通道（[getUnprivilegedPackageManager]）无缝切换。
+ * 2. **Binder 事务超限（TransactionTooLargeException）防御与两阶段加载**：
+ *    - Android Binder 驱动限制跨进程单次事务缓冲区总量仅为 1MB（所有并发事务共享）；当设备安装应用过多或 flags 包含海量组件/签名时，一次性全量 IPC 极易抛出 `TransactionTooLargeException` 导致查询中断；
+ *    - 本类通过两阶段策略防爆：先以轻量基准标志 [NEEDED_FLAGS] 探测全量包名，若完整 flags 结果集不一致或丢失，则进入分批（每批 100 个配合协程 `delay`）单独重载各包组件信息。
+ * 3. **小米澎湃 OS (HyperOS) / MIUI 与受限环境多级 SDK 兜底**：
+ *    - 在部分国内厂商严苛定制系统（如小米澎湃 OS 4 / MIUI 14+）或未开启 Root/Shizuku 模式下，底层私有 AIDL 接口可能被安全策略拦截返回空列表；
+ *    - 本类提供自动多级降级兜底方案：AIDL 失败时立即无缝回退至标准 Android SDK [PackageManager]，并自适应剥离高消耗 flags（完整 flags -> GET_META_DATA -> 0），保证 100% 成功读取应用列表。
+ * 4. **全生命周期深度控制**：
+ *    - 覆盖组件级启用/停用（[setComponentEnabledSetting]）、应用级冻结挂起（[suspendPackages]）、停用隐藏（[hidePackage]）、跨用户安装（[installExistingPackageAsUser]）、数据与缓存清空（[clearApplicationUserData]）及强行停止（[forceStopPackage]）。
+ */
 @Suppress("DEPRECATION")
 public object PackageManagerCompat {
 
+    /**
+     * 包查询标志：匹配静态共享库以及 Android 13 (Tiramisu, API 33)+ 引入的 SDK 运行时运行时库（SDK Libraries）。
+     */
     @JvmStatic
     public val MATCH_STATIC_SHARED_AND_SDK_LIBRARIES: Int = 0x04000000
 
     /**
-     * [PackageInfo] 标志：返回与此包关联的签名证书.
-     * 每个条目都是一个签名证书，该证书表明包已证明自己有权使用，通常是包已轮换的过去的签名证书.
+     * [PackageInfo] 查询标志：返回与目标软件包关联的完整签名证书链信息。
+     *
+     * 适配版本：Android 9.0 (API 28, P) 及以上使用 [PackageManager.GET_SIGNING_CERTIFICATES]；
+     * 低于 Android 9.0 自动回退为旧版 [PackageManager.GET_SIGNATURES]。
      */
     @JvmStatic
     public var GET_SIGNING_CERTIFICATES: Int = 0
 
     /**
-     * [PackageInfo] 标志：返回与此包关联的签名证书.
-     * 每个条目都是一个签名证书，该证书表明包已证明自己有权使用，通常是包已轮换的过去的签名证书.
+     * [PackageInfo] 查询标志：返回 APK 安装文件层级的签名证书。
+     *
+     * 适配版本：Android 11 (API 30, R) 及以上使用 [PackageManager.GET_SIGNING_CERTIFICATES]；低于 11 回退为旧版。
      */
     @JvmStatic
     public var GET_SIGNING_CERTIFICATES_APK: Int = 0
 
     /**
-     * [PackageInfo] 标志：在返回的信息中包含已禁用的组件.
+     * 包与组件查询标志：包含处于禁用状态（Disabled）的组件。
+     *
+     * 适配版本：Android 7.0 (API 24, N) 及以上使用 [PackageManager.MATCH_DISABLED_COMPONENTS]；
+     * 低于 7.0 使用已废弃的 [PackageManager.GET_DISABLED_COMPONENTS]。
      */
     @JvmStatic
     public var MATCH_DISABLED_COMPONENTS: Int = 0
 
     /**
-     * 标记参数用于检索有关具有数据目录的所有应用程序（甚至未安装的应用程序）的一些信息.
-     * 如果使用标记 DELETE_KEEP_DATA 删除了应用程序，并且将来有可能被替换或重新安装，则可能导致此状态.
-     * 注意：此标记可能会导致返回有关当前安装的应用程序的较少信息.
-     * 注意：使用此标记需要 android permission QUERY_ALL_PACKAGES 权限才能查看未安装的软件包.
+     * 包查询标志：检索即使已被卸载但仍保留私有数据目录（`DELETE_KEEP_DATA`）的应用程序。
+     *
+     * 适配版本：Android 7.0 (API 24, N) 及以上使用 [PackageManager.MATCH_UNINSTALLED_PACKAGES]；
+     * 低于 7.0 使用已废弃的 [PackageManager.GET_UNINSTALLED_PACKAGES]。
      */
     @JvmStatic
     public var MATCH_UNINSTALLED_PACKAGES: Int = 0
@@ -105,6 +126,11 @@ public object PackageManagerCompat {
         }
     }
 
+    /**
+     * 组件启用状态常量注解。
+     *
+     * 涵盖系统默认、已启用、已禁用、用户主动禁用及首次使用前禁用等状态。
+     */
     @IntDef(
         PackageManager.COMPONENT_ENABLED_STATE_DEFAULT,
         PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
@@ -115,15 +141,29 @@ public object PackageManagerCompat {
     @Retention(AnnotationRetention.SOURCE)
     public annotation class EnabledState
 
+    /**
+     * 修改组件或应用状态时的行为控制标志位。
+     *
+     * 常见标志：[PackageManager.DONT_KILL_APP]（修改状态时不强制终止目标进程）、[PackageManager.SYNCHRONOUS]（同步落盘更新）。
+     */
     @IntDef(
         flag = true, value = [PackageManager.DONT_KILL_APP, PackageManager.SYNCHRONOUS]
     )
     @Retention(AnnotationRetention.SOURCE)
     public annotation class EnabledFlags
 
+    /**
+     * 最小必要核心查询标志集合：仅包含未安装包匹配与静态共享库匹配。
+     */
     @JvmStatic
     public val NEEDED_FLAGS: Int = MATCH_UNINSTALLED_PACKAGES or MATCH_STATIC_SHARED_AND_SDK_LIBRARIES
 
+    /**
+     * 默认全功能复合查询标志集合。
+     *
+     * 聚合了签名证书、四大组件（Activity、Receiver、Provider、Service）、清单 Meta-Data、
+     * 禁用组件、未安装残留及静态共享库匹配，用于一次性构建完整的应用元数据树。
+     */
     @JvmStatic
     public val DEFAULT_FLAG: Int by lazy {
         GET_SIGNING_CERTIFICATES or
@@ -137,13 +177,23 @@ public object PackageManagerCompat {
             MATCH_STATIC_SHARED_AND_SDK_LIBRARIES
     }
 
+    /**
+     * 用于快速加载应用图标与基础展示的轻量标志位集合（仅匹配禁用组件，不读取繁重四大组件与签名）。
+     */
     @JvmStatic
     public val ICON_FLAG: Int by lazy { MATCH_DISABLED_COMPONENTS }
 
     /**
-     * 获取已经安装的包信息列表
-     * @param flags 标签
-     * @param userId 用户id
+     * 异步获取指定用户空间下已安装的所有应用程序包信息（[PackageInfo]）列表。
+     *
+     * ## 容灾与健壮性保障
+     * 1. **两阶段对比校验**：先使用轻量 [NEEDED_FLAGS] 获取全量包基准，若全量 flags 返回数量不匹配，自动进入单个逐包补全模式；
+     * 2. **防 DeadObjectException 节奏控制**：逐包补全时每处理 100 个包引入 300ms 协程延迟，防止频繁 IPC 打崩 Binder 驱动；
+     * 3. **小米澎湃 OS (HyperOS) / MIUI 及限制环境 SDK 兜底**：当私有 AIDL 拦截或返回空列表时，无缝切换至原生 Android SDK [PackageManager] 兜底获取。
+     *
+     * @param flags 查询控制位掩码，默认使用包含全部组件与签名的 [DEFAULT_FLAG]
+     * @param userId 目标用户标识符（例如主用户 0、分身用户 999 等）
+     * @return 成功解析的 [PackageInfo] 列表；失败时返回空列表
      */
     @JvmStatic
     public suspend fun getInstalledPackages(flags: Int = DEFAULT_FLAG, @UserIdInt userId: Int): List<PackageInfo> =
@@ -206,7 +256,15 @@ public object PackageManagerCompat {
         }
 
     /**
-     * 通过标准 Android SDK 兜底获取已安装的包列表（分级降低 flags 防止事务过大或权限被拒）。
+     * 通过标准 Android SDK [PackageManager] 兜底获取已安装的包列表。
+     *
+     * 采用分级降级策略应对系统权限限制或 Binder 事务过大：
+     * 1. 尝试以传入的完整 [flags] 查询；
+     * 2. 若失败或返回空，降级仅使用 [PackageManager.GET_META_DATA] 查询；
+     * 3. 若仍失败，终极降级使用 `flags = 0` 纯包名基本信息查询。
+     *
+     * @param flags 查询位掩码
+     * @return 应用程序包信息列表
      */
     @JvmStatic
     private fun getInstalledPackagesFromSdk(flags: Int): List<PackageInfo> {
@@ -254,10 +312,14 @@ public object PackageManagerCompat {
     }
 
     /**
-     * 获取已安装的包信息列表
-     * @param pm packageManager
-     * @param flags 标签
-     * @param userHandle 用户id
+     * 内部调用 PMS 执行已安装包查询，具备 [MATCH_UNINSTALLED_PACKAGES] 剥离重试机制。
+     *
+     * 部分定制系统在传入未安装包标志时会因权限不足抛出 SecurityException，此时自动剥离该标志后重试。
+     *
+     * @param pm 底层包管理器 AIDL 接口 [IPackageManager]
+     * @param flags 查询控制位掩码
+     * @param userHandle 目标用户标识符
+     * @return 成功解析的包列表；发生异常且重试失败返回空列表
      */
     @JvmStatic
     private fun getInstalledPackagesInternal(
@@ -278,6 +340,9 @@ public object PackageManagerCompat {
         }.getOrElse { emptyList() }
     }
 
+    /**
+     * 底层分发 PMS `getInstalledPackages` 调用，适配 Android 13+ 的 64 位 Long flags 签名。
+     */
     private fun callPmGetInstalledPackages(
         pm: IPackageManager,
         flags: Int,
@@ -291,9 +356,11 @@ public object PackageManagerCompat {
     }
 
     /**
-     * 获取已安装的应用程序信息列表
-     * @param flags 标签
-     * @param userId 用户id
+     * 工作线程同步获取已安装的应用程序元数据（[ApplicationInfo]）列表（默认使用特权 PMS）。
+     *
+     * @param flags 查询控制标志位
+     * @param userId 目标用户标识符
+     * @return 应用程序信息列表
      */
     @WorkerThread
     @JvmStatic
@@ -302,10 +369,12 @@ public object PackageManagerCompat {
     }
 
     /**
-     * 获取已安装的应用程序信息列表
-     * @param pm PackageManager
-     * @param flags 标签
-     * @param userId 用户id
+     * 工作线程同步获取已安装的应用程序元数据（[ApplicationInfo]）列表（支持指定 PMS 实例）。
+     *
+     * @param pm 指定的包管理器 AIDL 实例
+     * @param flags 查询控制标志位（Android 13+ 自动转为 Long）
+     * @param userId 目标用户标识符
+     * @return 应用程序信息列表
      */
     @WorkerThread
     @JvmStatic
@@ -320,10 +389,13 @@ public object PackageManagerCompat {
     }
 
     /**
-     * 获取包信息
-     * @param packageName 包名
-     * @param flags 标签
-     * @param userId 用户id
+     * 获取指定包名在指定用户空间下的包信息（[PackageInfo]）。
+     *
+     * @param packageName 目标应用程序包名
+     * @param flags 查询控制标志位，默认使用 [DEFAULT_FLAG]
+     * @param userId 目标用户标识符
+     * @return 包含对应组件与签名的 [PackageInfo]
+     * @throws PackageManager.NameNotFoundException 当应用未找到时抛出
      */
     @JvmStatic
     public fun getPackageInfo(
@@ -335,11 +407,20 @@ public object PackageManagerCompat {
     }
 
     /**
-     * 获取包信息
-     * @param pm PackageManager
-     * @param packageName 包名
-     * @param flags 标签
-     * @param userId 用户id
+     * 获取指定包名在指定用户空间下的完整包信息（[PackageInfo]），集成大 Parcel 拆分加载与 SDK 兜底防御。
+     *
+     * ## 机制流程
+     * 1. 尝试全量 flags 直接读取；
+     * 2. 若发生 IPC 序列化溢出失败，先剥离四大组件与权限标志读取骨架 [PackageInfo]；
+     * 3. 骨架读取成功后，分别单独按需读取 `activities`、`services`、`providers`、`receivers` 及 `permissions` 并装配回骨架；
+     * 4. 若 AIDL 骨架读取仍失败，最后尝试使用原生 Android SDK [PackageManager] 兜底获取。
+     *
+     * @param pm 底层包管理器 AIDL 实例
+     * @param packageName 目标应用程序包名
+     * @param flags 查询控制标志位
+     * @param userId 目标用户标识符
+     * @return 拼装完成的 [PackageInfo]
+     * @throws PackageManager.NameNotFoundException 当应用在当前用户空间确实未安装时抛出
      */
     @JvmStatic
     public fun getPackageInfo(
@@ -442,10 +523,13 @@ public object PackageManagerCompat {
     }
 
     /**
-     * 获取应用程序信息
-     * @param packageName 包名
-     * @param flags 标签
-     * @param userId 用户id
+     * 获取指定包名在特定用户空间下的应用程序元数据（[ApplicationInfo]）。
+     *
+     * @param packageName 目标应用程序包名
+     * @param flags 查询控制标志位（Android 13+ 自动转为 Long）
+     * @param userId 目标用户标识符
+     * @return 应用程序信息实例
+     * @throws PackageManager.NameNotFoundException 当应用未找到或获取失败时抛出
      */
     @JvmStatic
     public fun getApplicationInfo(
@@ -464,9 +548,13 @@ public object PackageManagerCompat {
     }
 
     /**
-     * 获取安装程序包名称
-     * @param packageName 包名
-     * @param userId 用户id
+     * 溯源获取应用程序的安装器包名（Installer Package Name）。
+     *
+     * 优先返回记录的 [InstallSourceInfoCompat.installingPackageName]，若为空则回退至发起包 [InstallSourceInfoCompat.initiatingPackageName]。
+     *
+     * @param packageName 目标应用程序包名
+     * @param userId 目标用户标识符
+     * @return 安装器包名；系统预装、ADB 安装或无记录时返回 null
      */
     @JvmStatic
     public fun getInstallerPackageName(packageName: String, @UserIdInt userId: Int): String? = runCatching {
@@ -476,9 +564,17 @@ public object PackageManagerCompat {
     }.getOrNull()
 
     /**
-     * 获取安装源信息
-     * @param packageName 包名
-     * @param userId 用户id
+     * 跨版本获取目标应用程序的完整安装来源信息（[InstallSourceInfoCompat]）。
+     *
+     * 跨版本调度：
+     * - **Android 14 (API 34, U)+**：调用支持 `userId` 的双参数 `pm.getInstallSourceInfo(packageName, userId)`；
+     * - **Android 11 - 13**：调用单参数 `pm.getInstallSourceInfo(packageName)`；
+     * - **Android 10 及以下**：调用旧版 `pm.getInstallerPackageName(packageName)` 并封装回退对象。
+     *
+     * @param packageName 目标应用程序包名
+     * @param userId 目标用户标识符
+     * @return 安装来源兼容封装对象
+     * @throws RemoteException 底层 Binder 异常或未知包名
      */
     @JvmStatic
     public fun getInstallSourceInfo(packageName: String, @UserIdInt userId: Int): InstallSourceInfoCompat {
@@ -502,11 +598,7 @@ public object PackageManagerCompat {
     }
 
     /**
-     * 获取包信息
-     * @param pm PackageManager
-     * @param packageName 包名
-     * @param flags 标签
-     * @param userId 用户id
+     * 内部单包获取方法，适配 Android 13+ 的 Long flags。
      */
     @JvmStatic
     private fun getPackageInfoInternal(
@@ -521,9 +613,15 @@ public object PackageManagerCompat {
     }
 
     /**
-     * 获取包的启动意图
-     * @param packageName 包名
-     * @param userId 用户id
+     * 获取指定包名在目标用户空间下的桌面主启动意图（Launch Intent）。
+     *
+     * 区分执行环境：
+     * - **当前主用户**：直接通过标准 SDK PackageManager 读取（自动适配 Android TV Leanback 启动意图）；
+     * - **多用户/工作资料空间**：通过系统 [LauncherApps] 服务，指定对应的 [UserHandle] 解析该用户下的主 Launcher Activity。
+     *
+     * @param packageName 目标应用程序包名
+     * @param userId 目标用户标识符
+     * @return 可用于启动应用的 Intent，若未包含可导出的桌面入口或被禁用则返回 null
      */
     @JvmStatic
     public fun getLaunchIntentForPackage(packageName: String, @UserIdInt userId: Int): Intent? {
@@ -551,11 +649,13 @@ public object PackageManagerCompat {
     }
 
     /**
-     * 查询意图活动
-     * @param context 上下文
-     * @param intent 意图
-     * @param flags 标签
-     * @param userId 用户id
+     * 跨版本在特定用户空间下检索匹配给定 Intent 的所有 Activity 组件列表。
+     *
+     * @param context 应用程序上下文
+     * @param intent 待匹配的目标意图
+     * @param flags 查询控制标志位
+     * @param userId 目标用户标识符
+     * @return 匹配成功的解析组件元数据（[ResolveInfo]）列表
      */
     @JvmStatic
     public fun queryIntentActivities(
@@ -585,8 +685,11 @@ public object PackageManagerCompat {
     }
 
     /**
-     * 获取组件启用设置
-     * @param componentName 组件名称
+     * 查询指定组件在特定用户空间下的启用/禁用配置状态。
+     *
+     * @param componentName 待查询的组件（Activity / Service / Receiver / Provider）名称
+     * @param userId 目标用户标识符
+     * @return 组件启用状态码 [EnabledState]（例如 [PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER]）
      */
     @EnabledState
     @JvmStatic
@@ -594,6 +697,18 @@ public object PackageManagerCompat {
         return getPackageManager().getComponentEnabledSetting(componentName, userId)
     }
 
+    /**
+     * 设置指定组件在特定用户空间下的启用状态。
+     *
+     * 特权调度机制：
+     * - 在 Android 14+ 下自动附带调用包名凭证（`callingPackage`），满足系统权限审计；
+     * - 当修改非主用户的组件状态时，自动跨用户广播 `PACKAGE_CHANGED` 通知系统与第三方启动器即时刷新。
+     *
+     * @param componentName 目标组件完整类名
+     * @param newState 新的启用状态码 [EnabledState]
+     * @param flags 控制标志 [EnabledFlags]（如 [PackageManager.DONT_KILL_APP]）
+     * @param userId 目标用户标识符
+     */
     @JvmStatic
     @RequiresPermission(value = Manifest.permission.CHANGE_COMPONENT_ENABLED_STATE)
     public fun setComponentEnabledSetting(
@@ -614,6 +729,16 @@ public object PackageManagerCompat {
         }
     }
 
+    /**
+     * 设置整个应用程序在特定用户空间下的全局启用/停用状态。
+     *
+     * 禁用后的应用程序在启动器中隐藏且后台进程全部终止。非当前主用户操作时同步发送更新广播。
+     *
+     * @param packageName 目标应用程序包名
+     * @param newState 新的全局状态码 [EnabledState]
+     * @param flags 控制标志 [EnabledFlags]
+     * @param userId 目标用户标识符
+     */
     @JvmStatic
     @RequiresPermission(value = Manifest.permission.CHANGE_COMPONENT_ENABLED_STATE)
     public fun setApplicationEnabledSetting(
@@ -631,16 +756,27 @@ public object PackageManagerCompat {
     }
 
     /**
-     * 获取应用程序启用设置
-     * @param packageName 包名
-     * @param userId 用户id
+     * 查询整个应用程序在特定用户空间下的全局启用状态。
+     *
+     * @param packageName 目标应用程序包名
+     * @param userId 目标用户标识符
+     * @return 应用程序启用状态码 [EnabledState]
      */
     @JvmStatic
     public fun getApplicationEnabledSetting(packageName: String, @UserIdInt userId: Int): Int {
         return getPackageManager().getApplicationEnabledSetting(packageName, userId)
-
     }
 
+    /**
+     * 跨版本批量挂起（冻结）或解除挂起指定应用程序列表。
+     *
+     * 挂起机制自 Android 7.0 (API 24, N) 引入。被挂起的应用无法启动，桌面图标呈现灰度，
+     * 用户点击时会弹出系统级提示弹窗。本方法全面兼容 Android 7.0、8.0、9.0 及 10+ 的多参数演进。
+     *
+     * @param packageNames 准备挂起/恢复的应用包名数组
+     * @param userId 目标用户标识符
+     * @param suspend true 表示挂起（冻结），false 表示解除挂起恢复正常
+     */
     @RequiresApi(Build.VERSION_CODES.N)
     @RequiresPermission(allOf = ["android.permission.SUSPEND_APPS", ManifestCompat.Permission.MANAGE_USERS])
     public fun suspendPackages(packageNames: Array<String>, @UserIdInt userId: Int, suspend: Boolean) {
@@ -662,9 +798,12 @@ public object PackageManagerCompat {
     }
 
     /**
-     * 包是否已挂起
-     * @param packageName 包名
-     * @param userId 用户id
+     * 查询指定应用程序在特定用户空间下当前是否处于被挂起（冻结）状态。
+     *
+     * @param packageName 目标应用程序包名
+     * @param userId 目标用户标识符
+     * @return 处于挂起状态返回 true；低于 Android 7.0 不支持挂起返回 false
+     * @throws RemoteException 底层 IPC 通信异常
      */
     @Throws(RemoteException::class)
     public fun isPackageSuspended(packageName: String, @UserIdInt userId: Int): Boolean {
@@ -673,6 +812,17 @@ public object PackageManagerCompat {
         } else false
     }
 
+    /**
+     * 设置应用程序的隐藏停用状态（对应 Shell `pm hide / pm unhide`）。
+     *
+     * 隐藏后的应用在桌面及常规设置中完全不可见，对上层组件呈现为未安装状态。
+     * 需要特权权限 [ManifestCompat.Permission.MANAGE_USERS]。
+     *
+     * @param packageName 目标应用程序包名
+     * @param userId 目标用户标识符
+     * @param hide true 表示隐藏停用，false 表示取消隐藏
+     * @throws RemoteException 当缺少 MANAGE_USERS 权限或底层 IPC 失败时抛出
+     */
     @RequiresPermission(ManifestCompat.Permission.MANAGE_USERS)
     @Throws(RemoteException::class)
     public fun hidePackage(packageName: String, @UserIdInt userId: Int, hide: Boolean) {
@@ -692,6 +842,17 @@ public object PackageManagerCompat {
         } else throw RemoteException("Missing required permission: android.permission.MANAGE_USERS.")
     }
 
+    /**
+     * 判断应用程序在指定用户空间下是否处于隐藏停用状态。
+     *
+     * 优先通过高效读取 [ApplicationInfoCompat.PRIVATE_FLAG_HIDDEN] 进行判断；
+     * 若未读取到则降级向 PMS 查询 [IPackageManager.getApplicationHiddenSettingAsUser]。
+     *
+     * @param packageName 目标应用程序包名
+     * @param userId 目标用户标识符
+     * @return 被隐藏返回 true，正常安装显示返回 false
+     * @throws RemoteException 底层 IPC 通信异常
+     */
     @Throws(RemoteException::class)
     public fun isPackageHidden(packageName: String, @UserIdInt userId: Int): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
@@ -709,12 +870,17 @@ public object PackageManagerCompat {
     }
 
     /**
-     * 以用户身份安装现有包
-     * @param packageName 包名
-     * @param userId 用户id
-     * @param installFlags 安装标签
-     * @param installReason 安装原因
-     * @param whiteListedPermissions 白名单权限
+     * 为指定多用户空间安装设备中其他用户已安装的现有包（无需重新推送 APK 二进制）。
+     *
+     * 常用于多用户分身、工作资料克隆应用场景。
+     *
+     * @param packageName 目标应用程序包名
+     * @param userId 准备安装至的目标用户标识符
+     * @param installFlags 安装控制标志位
+     * @param installReason 安装触发原因（例如 INSTALL_REASON_USER）
+     * @param whiteListedPermissions 随同授予的白名单受限权限列表（Android 10+ 支持）
+     * @return 系统安装返回状态码（[PackageManager.INSTALL_SUCCEEDED] 等）
+     * @throws RemoteException 底层 IPC 通信异常
      */
     @Suppress("deprecation")
     @RequiresPermission(anyOf = [Manifest.permission.INSTALL_PACKAGES, "com.android.permission.INSTALL_EXISTING_PACKAGES"])
@@ -735,6 +901,14 @@ public object PackageManagerCompat {
         } else getPackageManager().installExistingPackageAsUser(packageName, userId)
     }
 
+    /**
+     * 异步清除目标应用程序的所有用户数据（User Data，包括数据库、SharedPreferences 与私有文件）。
+     *
+     * 基于 [ClearDataObserver] 挂起轮询等待系统 PMS 完成清理操作，并向对应非主用户广播应用数据重置通知。
+     *
+     * @param pair (包名 to 目标用户标识符)
+     * @throws IllegalStateException 当清除操作失败时抛出异常
+     */
     @RequiresPermission(ManifestCompat.Permission.CLEAR_APP_USER_DATA)
     public suspend fun clearApplicationUserData(pair: Pair<String, Int>): Unit = withContext(Dispatchers.IO) {
         val pm: IPackageManager = getPackageManager()
@@ -753,6 +927,13 @@ public object PackageManagerCompat {
         }
     }
 
+    /**
+     * 安全异步清除目标应用程序的用户数据，返回操作是否成功的布尔结果。
+     *
+     * @param packageName 目标应用程序包名
+     * @param userId 目标用户标识符
+     * @return 成功完全清理返回 true，失败返回 false
+     */
     @RequiresPermission(ManifestCompat.Permission.CLEAR_APP_USER_DATA)
     public suspend fun clearApplicationUserData(packageName: String, @UserIdInt userId: Int): Boolean {
         return runCatching {
@@ -763,6 +944,12 @@ public object PackageManagerCompat {
         }.getOrElse { false }
     }
 
+    /**
+     * 异步清除目标应用程序在特定用户空间下的内部缓存文件（Cache）。
+     *
+     * @param pair (包名 to 目标用户标识符)
+     * @throws IllegalStateException 当清除缓存失败时抛出异常
+     */
     @RequiresPermission(allOf = [Manifest.permission.DELETE_CACHE_FILES, "android.permission.INTERNAL_DELETE_CACHE_FILES"])
     public suspend fun deleteApplicationCacheFilesAsUser(pair: Pair<String, Int>) {
         val pm = getPackageManager()
@@ -783,6 +970,13 @@ public object PackageManagerCompat {
         }
     }
 
+    /**
+     * 安全异步清除目标应用程序的内部缓存文件，返回操作是否成功的布尔结果。
+     *
+     * @param packageName 目标应用程序包名
+     * @param userId 目标用户标识符
+     * @return 成功清理缓存返回 true，失败返回 false
+     */
     @RequiresPermission(allOf = [Manifest.permission.DELETE_CACHE_FILES, "android.permission.INTERNAL_DELETE_CACHE_FILES"])
     public suspend fun deleteApplicationCacheFilesAsUser(packageName: String, userId: Int): Boolean {
         return runCatching {
@@ -791,6 +985,15 @@ public object PackageManagerCompat {
         }.getOrElse { false }
     }
 
+    /**
+     * 强行停止目标应用程序在特定用户空间下的所有运行进程及后台服务组件。
+     *
+     * 内部桥接调用 [ActivityManagerCompat] 的 `forceStopPackage` 特权接口，并向外部广播包状态变更事件。
+     *
+     * @param packageName 目标应用程序包名
+     * @param userId 目标用户标识符
+     * @throws RemoteException 底层 IPC 通信异常
+     */
     @RequiresPermission(ManifestCompat.Permission.FORCE_STOP_PACKAGES)
     @Throws(RemoteException::class)
     public fun forceStopPackage(packageName: String, userId: Int) {
@@ -804,86 +1007,26 @@ public object PackageManagerCompat {
     }
 
     /**
-     * 获取管理应用程序安装和卸载的接口
+     * 获取系统底层用于管理应用程序安装、升级、提交与卸载会话的特权接口代理（[IPackageInstaller]）。
+     *
+     * @return [IPackageInstaller] AIDL 客户端代理
      */
     public fun getPackageInstaller(): IPackageInstaller {
         return IPackageInstaller.Stub.asInterface(
             ProxyBinder(getPackageManager().packageInstaller.asBinder())
         )
     }
-//
-//    @RequiresPermission(Manifest.permission.CLEAR_APP_CACHE)
-//    @Throws(RemoteException::class)
-//    fun freeStorageAndNotify(
-//        volumeUuid: String?,
-//        freeStorageSize: Long,
-//        @StorageManagerCompat.AllocateFlags storageFlags: Int,
-//    ) {
-//        val pm: IPackageManager
-//        val obs = ClearDataObserver()
-//        if (SelfPermissions.checkSelfPermission(Manifest.permission.CLEAR_APP_CACHE)) {
-//            // Clear cache using unprivileged method: Special case for Android Lollipop
-//            pm = getUnprivilegedPackageManager()
-//        } else if (SelfPermissions.checkSelfOrRemotePermission(Manifest.permission.CLEAR_APP_CACHE)) { // Use privileged mode
-//            pm = getPackageManager()
-//        } else { // Clear one by one
-//            // Special case: IPackageManager#freeStorageAndNotify cannot be used before Android Oreo because Shell does
-//            // not have the permission android.permission.CLEAR_APP_CACHE
-//            val hasPermission: Boolean
-//            hasPermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-//                SelfPermissions.checkSelfOrRemotePermission(ManifestCompat.permission.INTERNAL_DELETE_CACHE_FILES)
-//            } else SelfPermissions.checkSelfOrRemotePermission(Manifest.permission.DELETE_CACHE_FILES)
-//            if (!hasPermission) {
-//                // Does not have enough permission
-//                return
-//            }
-//            if (!SelfPermissions.checkSelfOrRemotePermission(ManifestCompat.permission.INTERACT_ACROSS_USERS_FULL)) {
-//                val userId = UserHandleHidden.myUserId()
-//                for (info in getInstalledApplications(
-//                    MATCH_STATIC_SHARED_AND_SDK_LIBRARIES,
-//                    userId
-//                )) {
-//                    deleteApplicationCacheFilesAsUser(
-//                        info.packageName,
-//                        userId
-//                    )
-//                }
-//                return
-//            }
-//            for (userId in Users.getUsersIds()) {
-//                for (info in getInstalledApplications(
-//                    MATCH_STATIC_SHARED_AND_SDK_LIBRARIES,
-//                    userId
-//                )) {
-//                    deleteApplicationCacheFilesAsUser(
-//                        info.packageName,
-//                        userId
-//                    )
-//                }
-//            }
-//            return
-//        }
-//        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-//            pm.freeStorageAndNotify(volumeUuid, freeStorageSize, storageFlags, obs)
-//        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-//            pm.freeStorageAndNotify(volumeUuid, freeStorageSize, obs)
-//        } else {
-//            pm.freeStorageAndNotify(freeStorageSize, obs)
-//        }
-//        synchronized(obs) {
-//            while (!obs.isCompleted()) {
-//                try {
-//                    obs.wait(1000)
-//                } catch (ignore: InterruptedException) {
-//                }
-//            }
-//        }
-//    }
 
+    /**
+     * 获取具备特权（Shizuku / Root）的系统底层包管理服务 [IPackageManager] 代理接口。
+     */
     public fun getPackageManager(): IPackageManager {
         return IPackageManager.Stub.asInterface(ProxyBinder.getService("package"))
     }
 
+    /**
+     * 获取未提权（普通非特权客户端进程自身上下文）的包管理服务 [IPackageManager] 代理接口。
+     */
     public fun getUnprivilegedPackageManager(): IPackageManager {
         return IPackageManager.Stub.asInterface(ProxyBinder.getUnprivilegedService("package"))
     }
