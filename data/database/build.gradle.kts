@@ -7,5 +7,5 @@ plugins {
 
 dependencies {
     implementation(projects.data.models)
-    implementation(projects.platform.android)
+    implementation(projects.platform.system)
 }

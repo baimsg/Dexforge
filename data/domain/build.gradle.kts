@@ -12,7 +12,7 @@ dependencies {
     implementation(projects.data.models)
     api(projects.data.core)
 
-    implementation(projects.platform.android)
+    implementation(projects.platform.system)
     implementation(libs.ktor.clientCore)
     implementation(libs.ktor.contentNegotiation)
     implementation(libs.ktor.kotlinxSerializationJson)

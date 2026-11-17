@@ -50,7 +50,7 @@ enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 include(":thirdparty:arsc-lib")
 include(":thirdparty:mutator")
 
-include(":platform:android")
+include(":platform:system")
 include(":platform:hidden-api")
 
 include(":data:models")
@@ -63,6 +63,7 @@ include(":framework:common")
 include(":framework:routing")
 include(":framework:imageloading")
 include(":framework:designsystem")
+include(":framework:apk")
 
 include(":feature:tutorial")
 include(":feature:apps")

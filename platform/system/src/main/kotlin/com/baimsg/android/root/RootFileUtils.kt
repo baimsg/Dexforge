@@ -1,0 +1,220 @@
+package com.baimsg.android.root
+
+import android.util.Base64
+import com.topjohnwu.superuser.Shell
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.nio.charset.StandardCharsets
+
+/**
+ * 基于 libsu Root Shell 的特权文件系统操作工具类。
+ *
+ * 在 Android 系统中，受沙箱安全隔离限制，普通应用进程无法直接读写其他应用的私有目录（例如 `/data/data/<package>/`）
+ * 以及系统保留目录（例如 `/data/misc/installd/` 和 `/data/local/tmp/`）。
+ * 本工具类通过提权的 Root Shell 执行安全的文件读写、目录创建以及所有权和权限修复（chown/chmod），
+ * 确保配置能够被目标应用的 UID 正常读取，同时避免 shell 参数注入风险。
+ */
+public object RootFileUtils {
+
+    /**
+     * 以 Root 权限向指定文件路径写入文本内容。
+     *
+     * 为避免文本中包含特殊字符、换行或单双引号引发 Shell 解析注入漏洞或截断，
+     * 本实现内部将内容统一转换为 Base64 字符串后再通过解码管道原子写入目标文件。
+     *
+     * @param path 目标绝对路径，例如 `/data/data/com.example/dexforge/config.json`
+     * @param content 需要写入的完整文本字符串
+     * @return 执行结果包装，成功返回 [Result.success]，失败则包含对应异常
+     */
+    public suspend fun writeText(path: String, content: String): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(path.isNotBlank()) { "Path cannot be blank" }
+
+            val base64Content = Base64.encodeToString(
+                content.toByteArray(StandardCharsets.UTF_8),
+                Base64.NO_WRAP,
+            )
+            // 先写入同一目录下的临时文件，然后再移动覆盖，防止写到一半进程崩溃导致文件损坏
+            val tempPath = "$path.tmp_${System.currentTimeMillis()}"
+            val writeCommand = "echo '$base64Content' | base64 -d > '$tempPath' && mv -f '$tempPath' '$path'"
+
+            val result = Shell.cmd(writeCommand).exec()
+            if (!result.isSuccess) {
+                throw IllegalStateException("Failed to write to $path: ${result.err.joinToString("\n")}")
+            }
+        }
+    }
+
+    /**
+     * 以 Root 权限读取指定文件的完整文本内容。
+     *
+     * @param path 目标文件的绝对路径
+     * @return 文件的全部文本内容，若文件不存在或读取失败则返回失败结果
+     */
+    public suspend fun readText(path: String): Result<String> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(path.isNotBlank()) { "Path cannot be blank" }
+
+            val result = Shell.cmd("cat '$path'").exec()
+            if (!result.isSuccess) {
+                throw IllegalStateException("Failed to read from $path: ${result.err.joinToString("\n")}")
+            }
+            result.out.joinToString("\n")
+        }
+    }
+
+    /**
+     * 检查目标文件或目录在文件系统中是否存在。
+     *
+     * @param path 需要检查的绝对路径
+     * @return true 表示存在，false 表示不存在或无法检查
+     */
+    public suspend fun exists(path: String): Boolean = withContext(Dispatchers.IO) {
+        if (path.isBlank()) return@withContext false
+        val result = Shell.cmd("[ -e '$path' ]").exec()
+        result.isSuccess
+    }
+
+    /**
+     * 递归创建多级目录（类似 `mkdir -p`）。
+     *
+     * @param dirPath 目标目录路径
+     * @return 结果对象，成功返回 Unit，失败抛出对应错误
+     */
+    public suspend fun mkdirs(dirPath: String): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(dirPath.isNotBlank()) { "DirPath cannot be blank" }
+            val result = Shell.cmd("mkdir -p '$dirPath'").exec()
+            if (!result.isSuccess) {
+                throw IllegalStateException("Failed to mkdir $dirPath: ${result.err.joinToString("\n")}")
+            }
+        }
+    }
+
+    /**
+     * 递归删除指定的文件或目录（类似 `rm -rf`）。
+     *
+     * @param path 需要删除的绝对路径
+     * @return 结果对象
+     */
+    public suspend fun delete(path: String): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(path.isNotBlank()) { "Path cannot be blank" }
+            val result = Shell.cmd("rm -rf '$path'").exec()
+            if (!result.isSuccess) {
+                throw IllegalStateException("Failed to delete $path: ${result.err.joinToString("\n")}")
+            }
+        }
+    }
+
+    /**
+     * 修改目标文件或目录的用户（UID）和用户组（GID）所有权。
+     *
+     * 关键应用场景：当通过 Root 权限向目标应用的私有沙箱目录注入配置文件后，该文件的所有者默认是 `root:root`，
+     * 目标应用进程（运行在独立的非 root UID 下）将无权读取。
+     * 必须调用此方法将其修改为目标应用的 UID/GID。
+     *
+     * @param path 目标绝对路径
+     * @param uid 目标用户标识符（UID）
+     * @param gid 目标用户组标识符（GID）
+     * @param recursive 是否对子目录及文件递归应用所有权修改
+     * @return 结果对象
+     */
+    public suspend fun chown(
+        path: String,
+        uid: Int,
+        gid: Int,
+        recursive: Boolean = false,
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(path.isNotBlank()) { "Path cannot be blank" }
+            val recursiveFlag = if (recursive) "-R " else ""
+            val command = "chown $recursiveFlag$uid:$gid '$path'"
+            val result = Shell.cmd(command).exec()
+            if (!result.isSuccess) {
+                throw IllegalStateException("Failed to chown $path to $uid:$gid: ${result.err.joinToString("\n")}")
+            }
+        }
+    }
+
+    /**
+     * 修改目标文件或目录的访问权限位（chmod）。
+     *
+     * @param path 目标绝对路径
+     * @param mode POSIX 权限模式，例如 `"755"`（目录执行/读取）或 `"644"`（文件常规可读）
+     * @param recursive 是否递归修改权限
+     * @return 结果对象
+     */
+    public suspend fun chmod(
+        path: String,
+        mode: String,
+        recursive: Boolean = false,
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(path.isNotBlank()) { "Path cannot be blank" }
+            val recursiveFlag = if (recursive) "-R " else ""
+            val command = "chmod $recursiveFlag$mode '$path'"
+            val result = Shell.cmd(command).exec()
+            if (!result.isSuccess) {
+                throw IllegalStateException("Failed to chmod $path to $mode: ${result.err.joinToString("\n")}")
+            }
+        }
+    }
+
+    /**
+     * 查询指定路径的所有者 UID。
+     *
+     * 常见用法：传入目标应用的数据目录 `/data/data/<package>`，直接获取系统分配给该应用的基础 UID。
+     *
+     * @param path 目标路径
+     * @return 整数形式的 UID，查询失败或路径不存在则返回失败
+     */
+    public suspend fun getFileOwnerUid(path: String): Result<Int> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(path.isNotBlank()) { "Path cannot be blank" }
+            val result = Shell.cmd("stat -c %u '$path'").exec()
+            if (!result.isSuccess || result.out.isEmpty()) {
+                throw IllegalStateException("Failed to get owner uid for $path: ${result.err.joinToString("\n")}")
+            }
+            val uidString = result.out.firstOrNull()?.trim()
+                ?: throw IllegalStateException("Empty output when querying UID of $path")
+            uidString.toInt()
+        }
+    }
+
+    /**
+     * 以 Root 权限复制文件或目录。
+     *
+     * @param source 源文件或通配符路径，例如 `"/data/local/tmp/.../dex_01.dex"`
+     * @param destination 目标路径或目标目录
+     * @return 操作结果
+     */
+    public suspend fun copy(source: String, destination: String): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(source.isNotBlank()) { "Source cannot be blank" }
+            require(destination.isNotBlank()) { "Destination cannot be blank" }
+            val result = Shell.cmd("cp -f $source '$destination/'").exec()
+            if (!result.isSuccess) {
+                throw IllegalStateException("Failed to copy $source to $destination: ${result.err.joinToString("\n")}")
+            }
+        }
+    }
+
+    /**
+     * 以 Root 权限列出匹配模式的文件列表。
+     *
+     * @param pattern 路径模式或通配符，例如 `"/sdcard/Download"` 下的特定文件匹配
+     * @return 匹配的文件绝对路径列表
+     */
+    public suspend fun listFiles(pattern: String): Result<List<String>> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(pattern.isNotBlank()) { "Pattern cannot be blank" }
+            val result = Shell.cmd("ls -d $pattern 2>/dev/null").exec()
+            if (!result.isSuccess) {
+                emptyList()
+            } else {
+                result.out.map { it.trim() }.filter { it.isNotBlank() }
+            }
+        }
+    }
+}
