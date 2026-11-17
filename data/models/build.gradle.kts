@@ -10,4 +10,8 @@ dependencies {
 
     implementation(libs.androidx.composeRuntime)
     implementation(libs.androidx.composeUiTextGoogleFonts)
+    implementation(libs.kotlinx.serializationJson)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlin.test)
 }

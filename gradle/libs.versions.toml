@@ -38,6 +38,7 @@ ktor = "3.5.1"
 rikka_refine = "4.4.0"
 libsu = "6.0.0"
 licensee = "1.14.1"
+junit = "4.13.2"
 
 
 [libraries]
@@ -152,6 +153,8 @@ rikka-refineAnnotationProcessor = { module = "dev.rikka.tools.refine:annotation-
 rikka-refineRuntime = { module = "dev.rikka.tools.refine:runtime", version.ref = "rikka_refine" }
 
 apache-commonsCompress = "org.apache.commons:commons-compress:1.28.0"
+junit = { module = "junit:junit", version.ref = "junit" }
+kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 
 
 [plugins]
