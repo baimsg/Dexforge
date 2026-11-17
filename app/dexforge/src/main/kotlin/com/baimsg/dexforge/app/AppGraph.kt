@@ -28,6 +28,7 @@ internal interface AppGraph {
 
     val circuit: Circuit
     val initialScreenResolver: InitialScreenResolver
+    val mcpServerController: com.baimsg.feature.mcp.server.McpServerController
 
     @DependencyGraph.Factory
     fun interface Factory {

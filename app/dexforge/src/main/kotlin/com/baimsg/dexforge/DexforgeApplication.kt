@@ -17,6 +17,7 @@ class DexforgeApplication : Application() {
             HiddenApiBypass.addHiddenApiExemptions("")
         }
         super.onCreate()
+        com.baimsg.feature.mcp.service.McpForegroundService.serverController = appGraph.mcpServerController
     }
 
     internal val appGraph: AppGraph by lazy {

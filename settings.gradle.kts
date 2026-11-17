@@ -68,5 +68,6 @@ include(":framework:apk")
 include(":feature:tutorial")
 include(":feature:apps")
 include(":feature:settings")
+include(":feature:mcp")
 
 include(":app:dexforge")

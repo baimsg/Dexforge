@@ -3,5 +3,6 @@ plugins {
 }
 
 dependencies {
-    implementation(projects.platform.android)
+    implementation(projects.platform.system)
+    implementation(projects.feature.mcp)
 }

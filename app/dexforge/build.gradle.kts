@@ -16,6 +16,7 @@ dependencies {
     implementation(projects.feature.apps)
     implementation(projects.feature.settings)
     implementation(projects.feature.tutorial)
+    implementation(projects.feature.mcp)
 
     implementation(platform(libs.androidx.composeBom))
     implementation(libs.androidx.activityCompose)

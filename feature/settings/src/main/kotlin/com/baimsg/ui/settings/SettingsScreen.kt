@@ -1,21 +1,27 @@
 package com.baimsg.ui.settings
 
+import android.app.Application
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.School
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,6 +32,8 @@ import com.baimsg.android.root.RootAccess
 import com.baimsg.common.strings.Lang
 import com.baimsg.common.strings.Strings
 import com.baimsg.common.strings.StringsBindings
+import com.baimsg.feature.mcp.server.McpServerController
+import com.baimsg.feature.mcp.service.McpForegroundService
 import com.baimsg.ui.routing.SettingsScreen
 import com.baimsg.ui.routing.TutorialEntryPoint
 import com.baimsg.ui.routing.TutorialScreen
@@ -37,23 +45,40 @@ import dev.zacsweers.metro.AppScope
 import java.util.concurrent.CancellationException
 import kotlinx.coroutines.launch
 
+/**
+ * 设置界面响应式 UI 状态契约（Settings UI State）。
+ */
 @Stable
 public data class SettingsUiState(
     public val rootGranted: Boolean,
     public val isRequestingRoot: Boolean,
     public val rootRequestFailed: Boolean,
+    public val mcpRunning: Boolean,
+    public val mcpPort: Int,
+    public val mcpActiveClients: Int,
     public val eventSink: (SettingsUiEvent) -> Unit,
 ) : CircuitUiState
 
+/**
+ * 设置界面用户交互事件。
+ */
 public sealed interface SettingsUiEvent : CircuitUiEvent {
     public data object Back : SettingsUiEvent
     public data object OpenTutorial : SettingsUiEvent
     public data object RequestRoot : SettingsUiEvent
+    public data object ToggleMcpServer : SettingsUiEvent
 }
 
+/**
+ * 设置界面业务 Presenter（Settings Presenter）。
+ *
+ * 负责监听与控制 Root 提权授权、引导重看以及内置 MCP SSE 服务端的开关与前台常驻服务调度。
+ */
 @CircuitInject(SettingsScreen::class, AppScope::class)
 @Composable
 public fun SettingsPresenter(
+    mcpController: McpServerController,
+    application: Application,
     navigator: Navigator,
 ): SettingsUiState {
     var rootGranted by remember { mutableStateOf(RootAccess.isGranted()) }
@@ -61,13 +86,21 @@ public fun SettingsPresenter(
     var rootRequestFailed by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
 
+    val mcpRunning by mcpController.isRunning.collectAsState()
+    val mcpPort by mcpController.port.collectAsState()
+    val mcpActiveClients by mcpController.activeClientCount.collectAsState()
+
     return SettingsUiState(
         rootGranted = rootGranted,
         isRequestingRoot = isRequestingRoot,
         rootRequestFailed = rootRequestFailed,
+        mcpRunning = mcpRunning,
+        mcpPort = mcpPort,
+        mcpActiveClients = mcpActiveClients,
     ) { event ->
         when (event) {
             SettingsUiEvent.Back -> navigator.pop()
+
             SettingsUiEvent.OpenTutorial -> navigator.goTo(
                 TutorialScreen(entryPoint = TutorialEntryPoint.SETTINGS),
             )
@@ -91,10 +124,22 @@ public fun SettingsPresenter(
                     }
                 }
             }
+
+            SettingsUiEvent.ToggleMcpServer -> {
+                if (mcpRunning) {
+                    McpForegroundService.stop(application)
+                } else {
+                    McpForegroundService.start(application, mcpPort)
+                }
+            }
         }
     }
 }
 
+/**
+ * 设置界面视图组件（Settings UI）。
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @CircuitInject(SettingsScreen::class, AppScope::class)
 @Composable
 public fun SettingsUi(
@@ -122,6 +167,7 @@ public fun SettingsUi(
                 .fillMaxSize()
                 .padding(contentPadding),
         ) {
+            // 查看新手引导
             ListItem(
                 headlineContent = { Text(SettingsStrings.Tutorial.asString()) },
                 supportingContent = { Text(SettingsStrings.TutorialSummary.asString()) },
@@ -136,6 +182,7 @@ public fun SettingsUi(
                 },
             )
 
+            // Root 权限状态与申请
             ListItem(
                 headlineContent = { Text(SettingsStrings.Root.asString()) },
                 supportingContent = {
@@ -158,6 +205,34 @@ public fun SettingsUi(
                     enabled = !state.rootGranted && !state.isRequestingRoot,
                     onClick = { state.eventSink(SettingsUiEvent.RequestRoot) },
                 ),
+            )
+
+            HorizontalDivider()
+
+            // 内置 MCP Server 控制项
+            ListItem(
+                headlineContent = { Text("内置 MCP Server (AI 协同)") },
+                supportingContent = {
+                    Text(
+                        if (state.mcpRunning) {
+                            "运行中 (端口: ${state.mcpPort}, 活跃连接: ${state.mcpActiveClients}) | adb forward tcp:${state.mcpPort} tcp:${state.mcpPort}"
+                        } else {
+                            "轻量级 Model Context Protocol 服务端，支持接入 Cursor / Claude / Antigravity"
+                        },
+                    )
+                },
+                leadingContent = {
+                    Icon(
+                        imageVector = Icons.Outlined.Dns,
+                        contentDescription = null,
+                    )
+                },
+                trailingContent = {
+                    Switch(
+                        checked = state.mcpRunning,
+                        onCheckedChange = { state.eventSink(SettingsUiEvent.ToggleMcpServer) },
+                    )
+                },
             )
         }
     }
