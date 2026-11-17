@@ -14,6 +14,14 @@ public data class TutorialScreen(
     public val entryPoint: TutorialEntryPoint,
 ) : Screen
 
+@Parcelize
+public data class TaskMonitorScreen(
+    public val packageName: String,
+    public val packageLabel: String,
+    public val taskId: String,
+    public val taskDir: String,
+) : Screen
+
 public enum class TutorialEntryPoint {
     FIRST_RUN,
     SETTINGS,

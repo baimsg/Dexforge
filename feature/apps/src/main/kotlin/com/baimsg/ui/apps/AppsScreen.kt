@@ -3,6 +3,7 @@ package com.baimsg.ui.apps
 import android.content.pm.ApplicationInfo
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,6 +48,7 @@ import com.baimsg.data.apps.PackInfoCache
 import com.baimsg.domain.interactors.InitializedApps
 import com.baimsg.model.AppInfo
 import com.baimsg.ui.apps.strings.AppsStrings
+import com.baimsg.ui.apps.task.TaskConfigBottomSheet
 import com.baimsg.ui.ktx.painter.toPainter
 import com.baimsg.ui.routing.AppsScreen
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -182,17 +184,34 @@ public fun AppsUi(
                             items = state.apps,
                             key = { it.packageName },
                         ) { app ->
-                            AppListItem(app = app)
+                            AppListItem(
+                                app = app,
+                                onClick = { state.eventSink(AppsUiEvent.SelectApp(app)) },
+                            )
                         }
                     }
                 }
             }
         }
+
+        // 脱壳任务前置配置底部弹窗
+        state.selectedAppForConfig?.let { targetApp ->
+            TaskConfigBottomSheet(
+                app = targetApp,
+                onDismissRequest = { state.eventSink(AppsUiEvent.DismissConfigSheet) },
+                onStartTask = { config, autoNoDexopt ->
+                    state.eventSink(AppsUiEvent.StartTask(targetApp, config, autoNoDexopt))
+                },
+            )
+        }
     }
 }
 
 @Composable
-private fun AppListItem(app: AppInfo) {
+private fun AppListItem(
+    app: AppInfo,
+    onClick: () -> Unit,
+) {
     val context = LocalContext.current
     val icon by produceState<Drawable?>(
         initialValue = null,
@@ -252,7 +271,9 @@ private fun AppListItem(app: AppInfo) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         },
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
     )
 }
 
