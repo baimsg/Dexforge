@@ -1,5 +1,6 @@
 package com.baimsg.android.process
 
+import android.annotation.SuppressLint
 import com.baimsg.android.compat.PackageManagerCompat
 import com.baimsg.android.ipc.LocalServices
 import com.topjohnwu.superuser.Shell
@@ -18,6 +19,7 @@ import kotlinx.coroutines.withContext
  *    因此必须发起一次冷启动（通过 Launcher Intent 或 `am start`）才能激活 Runtime 的配置探测逻辑；
  * 3. **监控运行期**：需要实时轮询目标进程 PID，以便感知进程是否在脱壳过程中被反调试检测、Watchdog 超时杀掉或正常退出。
  */
+@SuppressLint("MissingPermission")
 public object ProcessController {
 
     /**

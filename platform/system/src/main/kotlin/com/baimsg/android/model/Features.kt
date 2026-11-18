@@ -40,6 +40,5 @@ public object Features {
      */
     public const val JETPACK_COMPOSE: Int = 1 shl 6
 
-
-    public const val NONE: Int = 1 shl 202
+    public const val NONE: Int = 0
 }

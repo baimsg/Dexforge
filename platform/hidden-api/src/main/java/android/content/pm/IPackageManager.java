@@ -568,6 +568,12 @@ public interface IPackageManager extends IInterface {
                                         PersistableBundle appExtras, PersistableBundle launcherExtras,
                                         SuspendDialogInfo dialogInfo, String callingPackage, int userId) throws RemoteException;
 
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    String[] setPackagesSuspendedAsUser(String[] packageNames, boolean suspended,
+                                        PersistableBundle appExtras, PersistableBundle launcherExtras,
+                                        SuspendDialogInfo dialogInfo, int flags, String suspendingPackage,
+                                        int suspendingUserId, int targetUserId) throws RemoteException;
+
     @RequiresApi(Build.VERSION_CODES.N)
     boolean isPackageSuspendedForUser(String packageName, int userId) throws RemoteException;
 
@@ -797,6 +803,10 @@ public interface IPackageManager extends IInterface {
      * @param observer    a callback used to notify when the operation is completed.
      */
     void clearApplicationUserData(String packageName, IPackageDataObserver observer, int userId) throws RemoteException;
+
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    void clearApplicationUserData(String packageName, IPackageDataObserver observer, int userId,
+                                  boolean keepState) throws RemoteException;
 
     /**
      * Clear the profile data of an application.

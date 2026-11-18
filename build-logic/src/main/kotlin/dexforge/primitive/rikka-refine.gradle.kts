@@ -9,5 +9,6 @@ plugins {
 
 dependencies {
     compileOnly(project(":platform:hidden-api"))
+    testImplementation(project(":platform:hidden-api"))
     implementation(libs.rikka.refineRuntime)
 }

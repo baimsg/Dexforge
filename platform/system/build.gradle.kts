@@ -17,6 +17,7 @@ android {
 }
 
 dependencies {
+    implementation(libs.kotlinx.serializationJson)
     implementation(projects.framework.apk)
     implementation(libs.androidx.appCompat)
     implementation(libs.libsu.core)

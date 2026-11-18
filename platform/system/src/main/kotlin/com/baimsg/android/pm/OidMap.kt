@@ -1,10 +1,9 @@
-package com.baimsg.android.util
+package com.baimsg.android.pm
 
 /**
- * Create by Baimsg on 2023/12/17
- *
- **/
-public object OidMap {
+ * X.509 证书常用 OID（对象标识符）与可读名称映射字典。
+ */
+internal object OidMap {
     private val oidNameMap: Map<String, String> = buildMap {
         put("2.5.29.9", "subjectDirectoryAttributes")
         put("2.5.29.14", "subjectKeyIdentifier")
@@ -48,13 +47,17 @@ public object OidMap {
         put("2.5.29.56", "noRevAvail")
         put("2.5.29.57", "acceptablePrivilegePolicies")
         put("2.5.29.61", "indirectIssuer")
-        put("1.3.6.1.5.5.7.1.1", "AuthorityInfoAccess")
-        put("1.3.6.1.5.5.7.1.11", "SubjectInfoAccess")
-        put("1.3.6.1.5.5.7.48.1.5", "OCSPNoCheck")
+        put("2.5.29.62", "noAssertion")
+        put("2.5.29.63", "aAissuingDistributionPoint")
+        put("2.5.29.64", "issuedOnBehalfOf")
+        put("2.5.29.65", "singleUse")
+        put("2.5.29.66", "groupAC")
+        put("2.5.29.67", "allowedAttributeAssignments")
+        put("2.5.29.68", "attributeMappings")
+        put("2.5.29.69", "holderNameConstraints")
     }
 
     public fun getName(oid: String): String? {
         return oidNameMap[oid]
     }
 }
-

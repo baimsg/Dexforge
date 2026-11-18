@@ -106,6 +106,11 @@ public object Users {
         return getAllUsers().map { it.id }.ifEmpty { listOf(0) }.toIntArray()
     }
 
+    /**
+     * 兼容 AppManager 命名：获取所有可用用户 ID 数组。
+     */
+    public fun getUsersIds(): IntArray = getAllUserIds()
+
     public fun getUserHandle(@UserIdInt userId: Int): UserHandle? {
         synchronized(sUserInfoList) {
             for ((userHandle, id) in sUserInfoList) {
