@@ -1,4 +1,4 @@
-package com.baimsg.feature.mcp.model
+package com.baimsg.framework.mcp.model
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

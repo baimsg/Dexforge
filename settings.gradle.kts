@@ -64,10 +64,10 @@ include(":framework:routing")
 include(":framework:imageloading")
 include(":framework:designsystem")
 include(":framework:apk")
+include(":framework:mcp")
 
 include(":feature:tutorial")
 include(":feature:apps")
 include(":feature:settings")
-include(":feature:mcp")
 
 include(":app:dexforge")

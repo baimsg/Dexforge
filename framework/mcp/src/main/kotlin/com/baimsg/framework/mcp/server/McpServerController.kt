@@ -1,9 +1,9 @@
-package com.baimsg.feature.mcp.server
+package com.baimsg.framework.mcp.server
 
 import com.baimsg.common.ktx.log.logE
 import com.baimsg.common.ktx.log.logI
-import com.baimsg.feature.mcp.model.JsonRpcRequest
-import com.baimsg.feature.mcp.model.JsonRpcResponse
+import com.baimsg.framework.mcp.model.JsonRpcRequest
+import com.baimsg.framework.mcp.model.JsonRpcResponse
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn

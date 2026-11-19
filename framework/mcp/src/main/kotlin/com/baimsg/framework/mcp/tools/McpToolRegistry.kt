@@ -1,4 +1,4 @@
-package com.baimsg.feature.mcp.tools
+package com.baimsg.framework.mcp.tools
 
 import android.app.Application
 import android.content.pm.ApplicationInfo
@@ -10,9 +10,9 @@ import com.baimsg.android.root.RootAccess
 import com.baimsg.android.root.RootFileUtils
 import com.baimsg.data.task.DexforgePaths
 import com.baimsg.data.task.TaskCoordinator
-import com.baimsg.feature.mcp.model.CallToolResult
-import com.baimsg.feature.mcp.model.McpTool
-import com.baimsg.feature.mcp.model.ToolContent
+import com.baimsg.framework.mcp.model.CallToolResult
+import com.baimsg.framework.mcp.model.McpTool
+import com.baimsg.framework.mcp.model.ToolContent
 import com.baimsg.model.task.DiscoverConfig
 import com.baimsg.model.task.RestoreConfig
 import com.baimsg.model.task.RestoreExecution

@@ -17,7 +17,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ./gradlew lint
 ```
 
-现有单元测试集中在 `platform:system`、`data:models`、`feature:mcp`。
+现有单元测试集中在 `platform:system`、`data:models`、`framework:mcp`。
 
 ## 架构要点
 
@@ -42,4 +42,4 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 设备端协议路径统一定义在 `data/core/.../task/DexforgePaths.kt`，不要在 Presenter / MCP 中手写路径。
 - 任务输出目录当前位于目标应用私有目录 `/data/data/<pkg>/dexforge-output/tasks/<task_id>`（`/data/local/tmp/dexforge-output` 仅作回退），README 中的路径已过时。
 
-**MCP（feature:mcp）**：基于 Ktor 的端侧 MCP SSE 服务（默认 8080 端口，`adb forward tcp:8080 tcp:8080` 接入），`McpServerController` 由 `AppGraph` 暴露，`DexforgeApplication` 将其注入 `McpForegroundService`（前台服务承载服务端生命周期）；Tools/Resources 定义见 README 表格。
+**MCP（framework:mcp）**：基于 Ktor 的端侧 MCP SSE 服务（默认 8080 端口，`adb forward tcp:8080 tcp:8080` 接入），`McpServerController` 由 `AppGraph` 暴露，`DexforgeApplication` 将其注入 `McpForegroundService`（前台服务承载服务端生命周期）；Tools/Resources 定义见 README 表格。

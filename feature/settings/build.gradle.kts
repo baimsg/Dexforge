@@ -4,5 +4,5 @@ plugins {
 
 dependencies {
     implementation(projects.data.core)
-    implementation(projects.feature.mcp)
+    implementation(projects.framework.mcp)
 }

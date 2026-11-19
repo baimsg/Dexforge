@@ -1,4 +1,4 @@
-package com.baimsg.feature.mcp.service
+package com.baimsg.framework.mcp.service
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -10,7 +10,7 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import com.baimsg.common.ktx.log.logI
-import com.baimsg.feature.mcp.server.McpServerController
+import com.baimsg.framework.mcp.server.McpServerController
 import dev.zacsweers.metro.Inject
 
 /**
@@ -27,8 +27,8 @@ public class McpForegroundService : Service() {
         public const val CHANNEL_ID: String = "dexforge_mcp_service"
         public const val NOTIFICATION_ID: Int = 1001
 
-        public const val ACTION_START: String = "com.baimsg.feature.mcp.ACTION_START"
-        public const val ACTION_STOP: String = "com.baimsg.feature.mcp.ACTION_STOP"
+        public const val ACTION_START: String = "com.baimsg.framework.mcp.ACTION_START"
+        public const val ACTION_STOP: String = "com.baimsg.framework.mcp.ACTION_STOP"
         public const val EXTRA_PORT: String = "extra_port"
 
         /**

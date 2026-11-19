@@ -1,14 +1,14 @@
-package com.baimsg.feature.mcp
+package com.baimsg.framework.mcp
 
 import android.app.Application
 import com.baimsg.data.task.TaskConfigInjector
 import com.baimsg.data.task.TaskCoordinator
 import com.baimsg.data.task.TaskObserver
-import com.baimsg.feature.mcp.model.JsonRpcError
-import com.baimsg.feature.mcp.model.JsonRpcRequest
-import com.baimsg.feature.mcp.resources.McpResourceRegistry
-import com.baimsg.feature.mcp.server.McpProtocolHandler
-import com.baimsg.feature.mcp.tools.McpToolRegistry
+import com.baimsg.framework.mcp.model.JsonRpcError
+import com.baimsg.framework.mcp.model.JsonRpcRequest
+import com.baimsg.framework.mcp.resources.McpResourceRegistry
+import com.baimsg.framework.mcp.server.McpProtocolHandler
+import com.baimsg.framework.mcp.tools.McpToolRegistry
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray

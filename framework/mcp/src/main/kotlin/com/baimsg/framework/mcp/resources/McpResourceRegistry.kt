@@ -1,13 +1,13 @@
-package com.baimsg.feature.mcp.resources
+package com.baimsg.framework.mcp.resources
 
 import android.app.Application
 import com.baimsg.android.compat.PackageManagerCompat
 import com.baimsg.android.root.RootFileUtils
 import com.baimsg.data.task.TaskCoordinator
 import com.baimsg.common.zip.compat.ZipFileCompat
-import com.baimsg.feature.mcp.model.McpResource
-import com.baimsg.feature.mcp.model.ReadResourceResult
-import com.baimsg.feature.mcp.model.ResourceContent
+import com.baimsg.framework.mcp.model.McpResource
+import com.baimsg.framework.mcp.model.ReadResourceResult
+import com.baimsg.framework.mcp.model.ResourceContent
 import com.baimsg.framework.apk.parser.AndroidBinXmlDecoder
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject

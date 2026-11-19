@@ -13,8 +13,8 @@ import androidx.compose.runtime.setValue
 import com.baimsg.data.environment.DexforgeEnvironment
 import com.baimsg.data.environment.EnvironmentRepository
 import com.baimsg.data.environment.PrivilegeRepository
-import com.baimsg.feature.mcp.server.McpServerController
-import com.baimsg.feature.mcp.service.McpForegroundService
+import com.baimsg.framework.mcp.server.McpServerController
+import com.baimsg.framework.mcp.service.McpForegroundService
 import com.baimsg.ui.routing.DashboardScreen
 import com.baimsg.ui.routing.SettingsScreen
 import com.slack.circuit.codegen.annotations.CircuitInject

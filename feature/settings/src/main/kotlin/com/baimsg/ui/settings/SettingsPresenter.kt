@@ -10,8 +10,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.baimsg.data.environment.PrivilegeRepository
-import com.baimsg.feature.mcp.server.McpServerController
-import com.baimsg.feature.mcp.service.McpForegroundService
+import com.baimsg.framework.mcp.server.McpServerController
+import com.baimsg.framework.mcp.service.McpForegroundService
 import com.baimsg.ui.routing.SettingsScreen
 import com.baimsg.ui.routing.TutorialEntryPoint
 import com.baimsg.ui.routing.TutorialScreen
