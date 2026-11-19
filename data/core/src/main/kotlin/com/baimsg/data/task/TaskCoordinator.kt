@@ -102,7 +102,7 @@ public class TaskCoordinator(
             logD("[Step 4/6] Config injected to $injectedPath")
 
             // 任务输出目录由 ART 运行时自行创建，这里只推导路径供观察器使用
-            val taskDir = "${config.output.root}/tasks/${config.task.id}"
+            val taskDir = DexforgePaths.taskDir(config.output.root, config.task.id)
 
             // 5. 显式冷启动目标应用，触发 VMRuntime.OnAppBind
             logI("[Step 5/6] Launching $packageName (activity=$targetActivity)...")
@@ -127,10 +127,10 @@ public class TaskCoordinator(
      * @return 任务目录的绝对路径
      */
     public suspend fun resolveTaskDir(taskId: String): String = withContext(Dispatchers.IO) {
-        RootFileUtils.listFiles("/data/data/*/dexforge-output/tasks/$taskId")
+        RootFileUtils.listFiles(DexforgePaths.taskDirGlob(taskId))
             .getOrDefault(emptyList())
             .firstOrNull()
-            ?: "/data/local/tmp/dexforge-output/tasks/$taskId"
+            ?: DexforgePaths.legacyTaskDir(taskId)
     }
 
     /**

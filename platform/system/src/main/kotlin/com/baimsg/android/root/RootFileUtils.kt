@@ -242,4 +242,31 @@ public object RootFileUtils {
             }
         }
     }
+
+    /**
+     * 检查目标二进制或文本文件中是否包含指定的字符串。
+     *
+     * @param path 目标文件绝对路径
+     * @param token 待检索的字符串（例如 `"DexForgeRuntime"`）
+     * @return true 表示文件中包含该字符串
+     */
+    public suspend fun fileContainsSymbol(path: String, token: String): Boolean = withContext(Dispatchers.IO) {
+        if (path.isBlank() || token.isBlank()) return@withContext false
+        Shell.cmd("grep -q '$token' '$path' 2>/dev/null").exec().isSuccess
+    }
+
+    /**
+     * 批量删除所有匹配通配符路径的文件或目录。
+     *
+     * @param patterns 通配符路径列表
+     * @return 执行结果
+     */
+    public suspend fun deleteGlob(vararg patterns: String): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val joined = patterns.filter { it.isNotBlank() }.joinToString(" ")
+            if (joined.isNotBlank()) {
+                Shell.cmd("rm -rf $joined 2>/dev/null").exec()
+            }
+        }
+    }
 }

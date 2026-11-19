@@ -37,7 +37,7 @@ class McpProtocolHandlerTest {
         val coordinator = TaskCoordinator(injector, observer)
 
         toolRegistry = McpToolRegistry(app, coordinator)
-        resourceRegistry = McpResourceRegistry(app)
+        resourceRegistry = McpResourceRegistry(app, coordinator)
         handler = McpProtocolHandler(toolRegistry, resourceRegistry)
     }
 

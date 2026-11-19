@@ -3,6 +3,7 @@ package com.baimsg.feature.mcp.resources
 import android.app.Application
 import com.baimsg.android.compat.PackageManagerCompat
 import com.baimsg.android.root.RootFileUtils
+import com.baimsg.data.task.TaskCoordinator
 import com.baimsg.common.zip.compat.ZipFileCompat
 import com.baimsg.feature.mcp.model.McpResource
 import com.baimsg.feature.mcp.model.ReadResourceResult
@@ -26,6 +27,7 @@ import kotlinx.coroutines.withContext
 @SingleIn(AppScope::class)
 public class McpResourceRegistry(
     private val application: Application,
+    private val coordinator: TaskCoordinator,
 ) {
 
     /**
@@ -75,10 +77,7 @@ public class McpResourceRegistry(
 
     private suspend fun readTaskEvents(taskId: String, uri: String): ReadResourceResult {
         require(taskId.isNotBlank()) { "Task ID cannot be blank in URI: $uri" }
-        val taskDir = RootFileUtils.listFiles("/data/data/*/dexforge-output/tasks/$taskId")
-            .getOrDefault(emptyList())
-            .firstOrNull()
-            ?: "/data/local/tmp/dexforge-output/tasks/$taskId"
+        val taskDir = coordinator.resolveTaskDir(taskId)
         val eventsPath = "$taskDir/events.jsonl"
 
         if (!RootFileUtils.exists(eventsPath)) {

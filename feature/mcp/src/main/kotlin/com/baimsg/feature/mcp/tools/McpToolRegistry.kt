@@ -8,6 +8,7 @@ import com.baimsg.android.policy.PolicyManager
 import com.baimsg.android.process.ProcessController
 import com.baimsg.android.root.RootAccess
 import com.baimsg.android.root.RootFileUtils
+import com.baimsg.data.task.DexforgePaths
 import com.baimsg.data.task.TaskCoordinator
 import com.baimsg.feature.mcp.model.CallToolResult
 import com.baimsg.feature.mcp.model.McpTool
@@ -322,7 +323,7 @@ public class McpToolRegistry(
             schemaVersion = 1,
             task = TaskIdentity(id = taskId, skipIfCompleted = false),
             target = TaskTarget(process = packageName),
-            output = TaskOutput(root = "/data/data/$packageName/dexforge-output"),
+            output = TaskOutput(root = DexforgePaths.outputRoot(packageName)),
             stages = stageStr,
             discover = DiscoverConfig(maxRuntimeMs = maxRuntimeMs.toInt()),
             restore = if (stageStr == TaskConfig.STAGE_RESTORE) {
@@ -405,7 +406,7 @@ public class McpToolRegistry(
         }
         val taskDir = coordinator.resolveTaskDir(taskId)
         val destDir = args["destination_dir"]?.jsonPrimitive?.content
-            ?: "/sdcard/Download/Dexforge/$taskId"
+            ?: DexforgePaths.exportDir(taskId)
 
         val exportedFiles = coordinator.exportArtifacts(taskDir, destDir).getOrThrow()
 
