@@ -75,7 +75,11 @@ public class McpResourceRegistry(
 
     private suspend fun readTaskEvents(taskId: String, uri: String): ReadResourceResult {
         require(taskId.isNotBlank()) { "Task ID cannot be blank in URI: $uri" }
-        val eventsPath = "/data/local/tmp/dexforge-output/tasks/$taskId/events.jsonl"
+        val taskDir = RootFileUtils.listFiles("/data/data/*/dexforge-output/tasks/$taskId")
+            .getOrDefault(emptyList())
+            .firstOrNull()
+            ?: "/data/local/tmp/dexforge-output/tasks/$taskId"
+        val eventsPath = "$taskDir/events.jsonl"
 
         if (!RootFileUtils.exists(eventsPath)) {
             return ReadResourceResult(

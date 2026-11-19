@@ -17,6 +17,23 @@ class TaskProtocolTest {
     }
 
     @Test
+    fun testTaskConfigSpecificProcessDoesNotIncludeChildProcesses() {
+        // libart 的 TaskConfig::IsValid 要求：限定 process 时 include_child_processes 必须为 false。
+        val config = TaskConfig(
+            task = TaskIdentity(id = "sample-process"),
+            target = TaskTarget(process = "com.example.app"),
+            output = TaskOutput(root = "/data/data/com.example.app/dexforge-output"),
+            stages = TaskConfig.STAGE_DISCOVER,
+            restore = null,
+        )
+
+        val encoded = json.encodeToString(config)
+        assertTrue(encoded.contains("\"process\":\"com.example.app\""))
+        assertTrue(encoded.contains("\"include_child_processes\":false"))
+        assertTrue(encoded.contains("\"root\":\"/data/data/com.example.app/dexforge-output\""))
+    }
+
+    @Test
     fun testTaskConfigDiscoverSerialization() {
         val config = TaskConfig(
             task = TaskIdentity(id = "sample-01"),

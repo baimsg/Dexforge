@@ -29,6 +29,10 @@ class DexforgeApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         ContextUtils.setContext(this)
+
+        // 统一初始化 Root 环境并配置 Global Mount Namespace
+        RootAccess.init()
+
         com.baimsg.feature.mcp.service.McpForegroundService.serverController = appGraph.mcpServerController
 
         // 后台异步预热 RootService 特权连接

@@ -44,7 +44,7 @@ public object ReasonCatalog {
             code = "discover_artifact_write_failed",
             severity = Severity.INSPECT,
             description = "某个已发现的 DEX 未能成功写入到 artifacts 目录",
-            suggestion = "请检查 /data/local/tmp 磁盘空间或文件写入权限",
+            suggestion = "请检查目标应用私有目录的磁盘空间或文件写入权限",
         ),
 
         // Restore

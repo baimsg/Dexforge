@@ -4,6 +4,10 @@ import com.baimsg.android.policy.PolicyManager
 import com.baimsg.android.process.ProcessController
 import com.baimsg.android.root.RootAccess
 import com.baimsg.android.root.RootFileUtils
+import com.baimsg.common.ktx.log.logD
+import com.baimsg.common.ktx.log.logE
+import com.baimsg.common.ktx.log.logI
+import com.baimsg.common.ktx.log.logW
 import com.baimsg.model.task.TaskConfig
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
@@ -39,6 +43,7 @@ public class TaskCoordinator(
      * @param config 符合 DexForge Protocol V1 规范的不可变任务配置
      * @param targetActivity 可选的入口 Activity 类名；若不指定则通过系统 Launcher 模拟点击启动
      * @param autoEnableNoDexopt 是否自动将目标应用加入 `no-dexopt` 白名单，默认为 true
+     * @param targetUid 目标应用的用户 UID；若未指定则由注入器自动探测
      * @return 成功则返回持续发射 [TaskExecutionSnapshot] 快照的冷流，失败则返回异常
      */
     public suspend fun startTask(
@@ -46,39 +51,86 @@ public class TaskCoordinator(
         config: TaskConfig,
         targetActivity: String? = null,
         autoEnableNoDexopt: Boolean = true,
+        targetUid: Int? = null,
     ): Result<Flow<TaskExecutionSnapshot>> = withContext(Dispatchers.IO) {
         runCatching {
             require(packageName.isNotBlank()) { "PackageName cannot be blank" }
             require(config.task.id.isNotBlank()) { "Task ID cannot be blank" }
 
+            logI("Starting task coordinator workflow: pkg=$packageName, taskId=${config.task.id}, uid=$targetUid")
+
             // 1. 检查并确保拥有 Root 权限
+            logI("[Step 1/6] Checking Root access...")
             if (!RootAccess.isGranted()) {
                 val granted = RootAccess.request()
                 if (!granted) {
+                    logE("Root access not granted for DexForge")
                     throw SecurityException("Root access is required to run DexForge tasks")
                 }
             }
+            logD("[Step 1/6] Root access confirmed")
 
             // 2. 检查并按需配置 no-dexopt 免编译策略
             if (autoEnableNoDexopt) {
-                if (!PolicyManager.isNoDexoptEnabled(packageName)) {
-                    PolicyManager.enableNoDexopt(packageName).getOrThrow()
+                logI("[Step 2/6] Configuring no-dexopt policy for $packageName...")
+                runCatching {
+                    if (!PolicyManager.isNoDexoptEnabled(packageName)) {
+                        PolicyManager.enableNoDexopt(packageName).getOrThrow()
+                        logD("[Step 2/6] Added $packageName to no-dexopt list")
+                    } else {
+                        logD("[Step 2/6] Package $packageName already in no-dexopt list")
+                    }
+                }.onFailure { err ->
+                    logW("[Step 2/6] Failed to configure no-dexopt policy (proceeding anyway): ${err.message}")
                 }
+            } else {
+                logD("[Step 2/6] autoEnableNoDexopt is disabled")
             }
 
             // 3. 强杀目标应用旧进程，保证内存环境纯净
+            logI("[Step 3/6] Force-stopping $packageName...")
             ProcessController.forceStop(packageName).getOrThrow()
+            logD("[Step 3/6] Force-stop completed for $packageName")
 
             // 4. 将 task.json 配置注入到目标应用私有沙箱目录中，并修复 UID 属组
-            injector.inject(packageName = packageName, config = config).getOrThrow()
+            logI("[Step 4/6] Injecting task config for $packageName (targetUid=$targetUid)...")
+            val injectedPath = injector.inject(
+                packageName = packageName,
+                config = config,
+                targetUid = targetUid,
+            ).getOrThrow()
+            logD("[Step 4/6] Config injected to $injectedPath")
+
+            // 任务输出目录由 ART 运行时自行创建，这里只推导路径供观察器使用
+            val taskDir = "${config.output.root}/tasks/${config.task.id}"
 
             // 5. 显式冷启动目标应用，触发 VMRuntime.OnAppBind
+            logI("[Step 5/6] Launching $packageName (activity=$targetActivity)...")
             ProcessController.launch(packageName = packageName, mainActivityClass = targetActivity).getOrThrow()
+            logD("[Step 5/6] $packageName launched")
 
-            // 6. 推导任务输出目录并启动异步观察流
-            val taskDir = "${config.output.root}/tasks/${config.task.id}"
+            // 6. 挂载异步任务观察流
+            logI("[Step 6/6] Launching task observer on $taskDir...")
             observer.observe(taskDir = taskDir, targetPackage = packageName)
+        }.onFailure { e ->
+            logE("TaskCoordinator startTask failed for $packageName (taskId=${config.task.id})", e)
         }
+    }
+
+    /**
+     * 按 task_id 查找任务输出目录。
+     *
+     * 任务输出位于应用私有目录 `/data/data/<pkg>/dexforge-output/tasks/<task_id>`，
+     * 调用方通常只知道 task_id，因此用 Root 通配查找；找不到时回退旧的 tmp 目录。
+     *
+     * @param taskId 任务 ID
+     * @return 任务目录的绝对路径
+     */
+    public suspend fun resolveTaskDir(taskId: String): String = withContext(Dispatchers.IO) {
+        RootFileUtils.listFiles("/data/data/*/dexforge-output/tasks/$taskId")
+            .getOrDefault(emptyList())
+            .firstOrNull()
+            ?: "/data/local/tmp/dexforge-output/tasks/$taskId"
     }
 
     /**

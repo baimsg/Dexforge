@@ -19,6 +19,8 @@ import com.baimsg.model.task.RestoreProtection
 import com.baimsg.model.task.RestoreSelection
 import com.baimsg.model.task.TaskConfig
 import com.baimsg.model.task.TaskIdentity
+import com.baimsg.model.task.TaskOutput
+import com.baimsg.model.task.TaskTarget
 import com.baimsg.model.task.TaskManifest
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
@@ -319,6 +321,8 @@ public class McpToolRegistry(
         val taskConfig = TaskConfig(
             schemaVersion = 1,
             task = TaskIdentity(id = taskId, skipIfCompleted = false),
+            target = TaskTarget(process = packageName),
+            output = TaskOutput(root = "/data/data/$packageName/dexforge-output"),
             stages = stageStr,
             discover = DiscoverConfig(maxRuntimeMs = maxRuntimeMs.toInt()),
             restore = if (stageStr == TaskConfig.STAGE_RESTORE) {
@@ -356,7 +360,7 @@ public class McpToolRegistry(
         }
         val packageName = args["package_name"]?.jsonPrimitive?.content
 
-        val taskDir = "/data/local/tmp/dexforge-output/tasks/$taskId"
+        val taskDir = coordinator.resolveTaskDir(taskId)
         val manifestPath = "$taskDir/manifest.json"
         val checkpointPath = "$taskDir/checkpoint.json"
 
@@ -399,7 +403,7 @@ public class McpToolRegistry(
         val taskId = requireNotNull(args["task_id"]?.jsonPrimitive?.content) {
             "Missing required argument 'task_id'"
         }
-        val taskDir = "/data/local/tmp/dexforge-output/tasks/$taskId"
+        val taskDir = coordinator.resolveTaskDir(taskId)
         val destDir = args["destination_dir"]?.jsonPrimitive?.content
             ?: "/sdcard/Download/Dexforge/$taskId"
 

@@ -190,11 +190,18 @@ public object RootFileUtils {
     public suspend fun getFileOwnerUid(path: String): Result<Int> = withContext(Dispatchers.IO) {
         runCatching {
             require(path.isNotBlank()) { "Path cannot be blank" }
-            val result = Shell.cmd("stat -c %u '$path'").exec()
-            if (!result.isSuccess || result.out.isEmpty()) {
-                throw IllegalStateException("Failed to get owner uid for $path: ${result.err.joinToString("\n")}")
+            // 优先尝试跟随符号链接 stat -L -c %u，若失败再尝试普通 stat -c %u
+            val result = Shell.cmd("stat -L -c %u '$path'").exec()
+            val effectiveResult = if (result.isSuccess && result.out.isNotEmpty()) {
+                result
+            } else {
+                Shell.cmd("stat -c %u '$path'").exec()
             }
-            val uidString = result.out.firstOrNull()?.trim()
+            if (!effectiveResult.isSuccess || effectiveResult.out.isEmpty()) {
+                val errOutput = effectiveResult.err.joinToString("\n").ifBlank { effectiveResult.out.joinToString("\n") }
+                throw IllegalStateException("Failed to get owner uid for $path (exit=${effectiveResult.code}): $errOutput")
+            }
+            val uidString = effectiveResult.out.firstOrNull()?.trim()
                 ?: throw IllegalStateException("Empty output when querying UID of $path")
             uidString.toInt()
         }

@@ -3,6 +3,8 @@ package com.baimsg.android.process
 import android.annotation.SuppressLint
 import com.baimsg.android.compat.PackageManagerCompat
 import com.baimsg.android.ipc.LocalServices
+import com.baimsg.common.ktx.log.logD
+import com.baimsg.common.ktx.log.logW
 import com.topjohnwu.superuser.Shell
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -68,17 +70,36 @@ public object ProcessController {
         runCatching {
             require(packageName.isNotBlank()) { "PackageName cannot be blank" }
 
-            val command = if (!mainActivityClass.isNullOrBlank()) {
-                // 显式拉起指定的组件
-                "am start -n '$packageName/$mainActivityClass'"
+            if (!mainActivityClass.isNullOrBlank()) {
+                val command = "am start -n '$packageName/$mainActivityClass'"
+                logD("Launching explicit component: $command")
+                val result = Shell.cmd(command).exec()
+                if (!result.isSuccess) {
+                    val err = result.err.joinToString("\n").ifBlank { result.out.joinToString("\n") }
+                    throw IllegalStateException("Failed to launch component $packageName/$mainActivityClass (code=${result.code}): $err")
+                }
             } else {
-                // 未指定特定组件时，使用最通用的 monkey 启动默认 Launcher Activity
-                "monkey -p '$packageName' -c android.intent.category.LAUNCHER 1"
-            }
-
-            val result = Shell.cmd(command).exec()
-            if (!result.isSuccess) {
-                throw IllegalStateException("Failed to launch $packageName: ${result.err.joinToString("\n")}")
+                val monkeyCmd = "monkey -p '$packageName' -c android.intent.category.LAUNCHER 1"
+                logD("Attempting launch via monkey: $monkeyCmd")
+                val monkeyResult = Shell.cmd(monkeyCmd).exec()
+                if (!monkeyResult.isSuccess) {
+                    logW("Monkey launch returned code ${monkeyResult.code}, fallback to resolve-activity")
+                    val resolveCmd = "cmd package resolve-activity --brief '$packageName'"
+                    val resolveResult = Shell.cmd(resolveCmd).exec()
+                    val targetComponent = resolveResult.out.lastOrNull { it.contains("/") }?.trim()
+                    if (!targetComponent.isNullOrBlank() && !targetComponent.startsWith("No activity")) {
+                        logD("Resolved activity component: $targetComponent, launching with am start")
+                        val amCmd = "am start -n '$targetComponent'"
+                        val amResult = Shell.cmd(amCmd).exec()
+                        if (!amResult.isSuccess) {
+                            val err = amResult.err.joinToString("\n").ifBlank { amResult.out.joinToString("\n") }
+                            throw IllegalStateException("Failed to launch resolved activity $targetComponent: $err")
+                        }
+                    } else {
+                        val monkeyErr = monkeyResult.err.joinToString("\n").ifBlank { monkeyResult.out.joinToString("\n") }
+                        throw IllegalStateException("Failed to launch $packageName via monkey: $monkeyErr")
+                    }
+                }
             }
         }
     }

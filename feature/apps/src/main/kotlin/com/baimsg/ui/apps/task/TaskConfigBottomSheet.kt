@@ -56,6 +56,8 @@ import com.baimsg.model.task.RestoreProtection
 import com.baimsg.model.task.RestoreSelection
 import com.baimsg.model.task.TaskConfig
 import com.baimsg.model.task.TaskIdentity
+import com.baimsg.model.task.TaskOutput
+import com.baimsg.model.task.TaskTarget
 import com.baimsg.ui.apps.task.strings.TaskStrings
 import com.baimsg.ui.ktx.painter.toPainter
 import kotlinx.coroutines.Dispatchers
@@ -303,6 +305,14 @@ public fun TaskConfigBottomSheet(
                                 id = taskId,
                                 skipIfCompleted = false,
                             ),
+                            target = TaskTarget(
+                                process = app.packageName,
+                                // libart 约束：限定 process 时不能同时包含子进程。
+                                includeChildProcesses = false,
+                            ),
+                            // /data/local/tmp 为 shell_data_file，应用进程无法创建文件；
+                            // 改用应用私有目录，由 ART 运行时自行创建子目录。
+                            output = TaskOutput(root = "/data/data/${app.packageName}/dexforge-output"),
                             stages = selectedStage,
                             discover = DiscoverConfig(
                                 maxRuntimeMs = maxRuntimeSec * 1000,

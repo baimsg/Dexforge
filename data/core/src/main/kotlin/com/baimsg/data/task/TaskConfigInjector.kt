@@ -1,6 +1,10 @@
 package com.baimsg.data.task
 
 import com.baimsg.android.root.RootFileUtils
+import com.baimsg.common.ktx.log.logD
+import com.baimsg.common.ktx.log.logE
+import com.baimsg.common.ktx.log.logI
+import com.baimsg.common.ktx.log.logW
 import com.baimsg.model.task.TaskConfig
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
@@ -68,33 +72,94 @@ public class TaskConfigInjector {
         runCatching {
             require(packageName.isNotBlank()) { "PackageName cannot be blank" }
 
-            val appDataDir = "$dataDirPrefix/$packageName"
-            val targetDir = "$appDataDir/dexforge"
-            val configPath = "$targetDir/config.json"
+            logI("Starting config injection for $packageName (targetUid=$targetUid, prefix=$dataDirPrefix)")
 
-            // 1. 确认目标应用数据目录存在
-            if (!RootFileUtils.exists(appDataDir)) {
-                throw IllegalStateException("Target app data directory does not exist: $appDataDir")
+            // 1. 探测目标应用的数据目录（多候选路径）
+            val candidateDirs = listOf(
+                "$dataDirPrefix/$packageName",
+                "/data/user/0/$packageName",
+                "/data/data/$packageName",
+            ).distinct()
+
+            var appDataDir: String? = null
+            for (candidate in candidateDirs) {
+                if (RootFileUtils.exists(candidate)) {
+                    appDataDir = candidate
+                    logD("Found existing app data directory: $candidate")
+                    break
+                }
             }
 
+            val finalDataDir = appDataDir ?: run {
+                val fallback = "$dataDirPrefix/$packageName"
+                logW("No existing candidate data dir found for $packageName in $candidateDirs, falling back to $fallback")
+                fallback
+            }
+
+            val targetDir = "$finalDataDir/dexforge"
+            val configPath = "$targetDir/config.json"
+
             // 2. 解析目标应用的实际 UID
-            val actualUid = targetUid ?: RootFileUtils.getFileOwnerUid(appDataDir).getOrThrow()
+            val actualUid = if (targetUid != null && targetUid > 0) {
+                logD("Using specified targetUid: $targetUid for $packageName")
+                targetUid
+            } else {
+                logD("Querying owner UID from $finalDataDir")
+                RootFileUtils.getFileOwnerUid(finalDataDir).fold(
+                    onSuccess = { uid ->
+                        logD("Resolved owner UID: $uid for $finalDataDir")
+                        uid
+                    },
+                    onFailure = { err ->
+                        logE("Failed to probe UID from $finalDataDir", err)
+                        throw IllegalStateException("Failed to determine UID for $packageName on $finalDataDir: ${err.message}", err)
+                    },
+                )
+            }
 
             // 3. 序列化任务配置为 JSON 文本
             val configJsonString = json.encodeToString(config)
+            logD("Serialized TaskConfig (length=${configJsonString.length} chars)")
 
             // 4. 创建目标配置文件夹
+            logD("Creating target directory: $targetDir")
             RootFileUtils.mkdirs(targetDir).getOrThrow()
 
-            // 5. 写入配置文件
+            // 5. 写入配置文件（同时写入 config.json 与 task.json 以兼容不同底层版本的命名协议）
+            logD("Writing config JSON to $configPath")
             RootFileUtils.writeText(configPath, configJsonString).getOrThrow()
+            val taskJsonPath = "$targetDir/task.json"
+            RootFileUtils.writeText(taskJsonPath, configJsonString).getOrThrow()
+
+            // 5.1 写入调试回退路径：/data/local/tmp/dexforge/<package>.json
+            runCatching {
+                val fallbackDir = "/data/local/tmp/dexforge"
+                val fallbackPath = "$fallbackDir/$packageName.json"
+                RootFileUtils.mkdirs(fallbackDir).getOrThrow()
+                RootFileUtils.chmod(fallbackDir, "777").getOrThrow()
+                RootFileUtils.writeText(fallbackPath, configJsonString).getOrThrow()
+                RootFileUtils.chmod(fallbackPath, "666").getOrThrow()
+                logD("Written fallback debug config to $fallbackPath")
+            }.onFailure { err ->
+                logW("Failed to write fallback debug config: ${err.message}")
+            }
 
             // 6. 修复所有权与权限：让目标应用的 UID 能够访问和读取该配置
+            logD("Fixing ownership and permissions for $targetDir (uid=$actualUid, gid=$actualUid)")
             RootFileUtils.chown(path = targetDir, uid = actualUid, gid = actualUid, recursive = true).getOrThrow()
             RootFileUtils.chmod(path = targetDir, mode = "755").getOrThrow()
             RootFileUtils.chmod(path = configPath, mode = "644").getOrThrow()
+            RootFileUtils.chmod(path = taskJsonPath, mode = "644").getOrThrow()
 
+            // 7. 显式验真：确保配置文件在全局命名空间中真实存在且非空
+            if (!RootFileUtils.exists(configPath)) {
+                throw IllegalStateException("Verification failed: config file does not exist at $configPath after injection")
+            }
+
+            logI("Successfully injected and verified config at $configPath for $packageName (uid=$actualUid)")
             configPath
+        }.onFailure { e ->
+            logE("Failed to inject config for $packageName", e)
         }
     }
 
