@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.baimsg.data.apps.PackInfoCache
+import com.baimsg.data.task.DexforgePaths
 import com.baimsg.model.AppInfo
 import com.baimsg.model.task.DiscoverConfig
 import com.baimsg.model.task.RestoreConfig
@@ -277,7 +278,7 @@ public fun TaskConfigBottomSheet(
                 onValueChange = { input ->
                     maxRuntimeSec = input.filter { it.isDigit() }.toIntOrNull() ?: 180
                 },
-                label = { Text("运行超时预算 (秒)") },
+                label = { Text(TaskStrings.MaxRuntimeSec.asString()) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -312,7 +313,7 @@ public fun TaskConfigBottomSheet(
                             ),
                             // /data/local/tmp 为 shell_data_file，应用进程无法创建文件；
                             // 改用应用私有目录，由 ART 运行时自行创建子目录。
-                            output = TaskOutput(root = "/data/data/${app.packageName}/dexforge-output"),
+                            output = TaskOutput(root = DexforgePaths.outputRoot(app.packageName)),
                             stages = selectedStage,
                             discover = DiscoverConfig(
                                 maxRuntimeMs = maxRuntimeSec * 1000,

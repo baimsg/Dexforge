@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import com.baimsg.data.task.DexforgePaths
 import com.baimsg.data.task.TaskCoordinator
 import com.baimsg.data.task.TaskObserver
 import com.baimsg.ui.routing.TaskMonitorScreen
@@ -51,7 +52,7 @@ public fun TaskMonitorPresenter(
 
     var isStopping by remember { mutableStateOf(false) }
     var isExporting by remember { mutableStateOf(false) }
-    var exportMessage by remember { mutableStateOf<String?>(null) }
+    var message by remember { mutableStateOf<TaskMonitorMessage?>(null) }
 
     return TaskMonitorUiState(
         packageName = screen.packageName,
@@ -61,7 +62,7 @@ public fun TaskMonitorPresenter(
         snapshot = snapshot,
         isStopping = isStopping,
         isExporting = isExporting,
-        exportMessage = exportMessage,
+        message = message,
     ) { event ->
         when (event) {
             TaskMonitorUiEvent.Back -> navigator.pop()
@@ -71,7 +72,9 @@ public fun TaskMonitorPresenter(
                     isStopping = true
                     coroutineScope.launch {
                         try {
-                            coordinator.stopTask(screen.packageName)
+                            coordinator.stopTask(screen.packageName).onFailure { error ->
+                                message = TaskMonitorMessage.StopFailed(error.message)
+                            }
                         } finally {
                             isStopping = false
                         }
@@ -84,19 +87,19 @@ public fun TaskMonitorPresenter(
                     isExporting = true
                     coroutineScope.launch {
                         try {
-                            val targetDir = "/sdcard/Download/Dexforge/${screen.taskId}"
+                            val targetDir = DexforgePaths.exportDir(screen.taskId)
                             val result = coordinator.exportArtifacts(
                                 taskDir = screen.taskDir,
                                 destinationDir = targetDir,
                             )
                             result.onSuccess { files ->
-                                exportMessage = if (files.isNotEmpty()) {
-                                    "已成功导出 ${files.size} 个 DEX 文件至: $targetDir"
+                                message = if (files.isNotEmpty()) {
+                                    TaskMonitorMessage.Exported(files.size, targetDir)
                                 } else {
-                                    "未在产物目录中发现可导出的 DEX 文件"
+                                    TaskMonitorMessage.NothingToExport
                                 }
                             }.onFailure { error ->
-                                exportMessage = "导出产物失败: ${error.message ?: "未知 I/O 错误"}"
+                                message = TaskMonitorMessage.ExportFailed(error.message)
                             }
                         } finally {
                             isExporting = false
@@ -105,8 +108,8 @@ public fun TaskMonitorPresenter(
                 }
             }
 
-            TaskMonitorUiEvent.DismissExportMessage -> {
-                exportMessage = null
+            TaskMonitorUiEvent.MessageShown -> {
+                message = null
             }
         }
     }

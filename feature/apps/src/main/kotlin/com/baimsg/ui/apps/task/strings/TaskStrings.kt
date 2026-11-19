@@ -17,7 +17,7 @@ internal sealed class TaskStrings : Strings<TaskStrings>(Bindings) {
     data object StageRestoreDesc : TaskStrings()
     data object NoDexoptToggle : TaskStrings()
     data object NoDexoptDesc : TaskStrings()
-    data object MaxRuntimeMs : TaskStrings()
+    data object MaxRuntimeSec : TaskStrings()
     data object WaitMethodCount : TaskStrings()
     data object StartTask : TaskStrings()
     data object Cancel : TaskStrings()
@@ -25,6 +25,12 @@ internal sealed class TaskStrings : Strings<TaskStrings>(Bindings) {
     data object ExportArtifacts : TaskStrings()
     data object ExportSuccess : TaskStrings()
     data object ExportFailed : TaskStrings()
+    data object NothingToExport : TaskStrings()
+    data object StopFailed : TaskStrings()
+    data object Back : TaskStrings()
+    data object DexInventory : TaskStrings()
+    data object DexByteSize : TaskStrings()
+    data object Suggestion : TaskStrings()
     data object StatusRunning : TaskStrings()
     data object StatusCompleted : TaskStrings()
     data object StatusFailed : TaskStrings()
@@ -51,14 +57,20 @@ internal sealed class TaskStrings : Strings<TaskStrings>(Bindings) {
                 StageRestoreDesc -> "针对函数抽取壳，动态拦截 CodeItem 填回，重构标准 DEX。"
                 NoDexoptToggle -> "启用 no-dexopt 免预编译"
                 NoDexoptDesc -> "将目标应用写入系统免编译白名单，防止 AOT 预编译破坏运行时钩子。"
-                MaxRuntimeMs -> "任务最大运行超时 (毫秒)"
                 WaitMethodCount -> "最小等待恢复方法数阈值"
                 StartTask -> "启动脱壳任务"
                 Cancel -> "取消"
                 StopTask -> "停止任务"
                 ExportArtifacts -> "导出产物 DEX"
-                ExportSuccess -> "已成功导出 DEX 产物至 Download/Dexforge 目录"
-                ExportFailed -> "导出产物失败，未找到 DEX 文件"
+                ExportSuccess -> "已成功导出 %d 个 DEX 文件至: %s"
+                ExportFailed -> "导出产物失败: %s"
+                NothingToExport -> "未在产物目录中发现可导出的 DEX 文件"
+                StopFailed -> "停止任务失败: %s"
+                Back -> "返回"
+                DexInventory -> "方法数: %d | 类数: %d"
+                DexByteSize -> "大小: %d B"
+                Suggestion -> "建议: %s"
+                MaxRuntimeSec -> "运行超时预算 (秒)"
                 StatusRunning -> "运行中"
                 StatusCompleted -> "已完成"
                 StatusFailed -> "失败"
@@ -85,14 +97,20 @@ internal sealed class TaskStrings : Strings<TaskStrings>(Bindings) {
                 StageRestoreDesc -> "針對函數抽取殼，動態攔截 CodeItem 填回，重構標準 DEX。"
                 NoDexoptToggle -> "啟用 no-dexopt 免預編譯"
                 NoDexoptDesc -> "將目標應用程式寫入系統免編譯白名單，防止 AOT 預編譯破壞執行階段鉤子。"
-                MaxRuntimeMs -> "任務最大執行逾時 (毫秒)"
                 WaitMethodCount -> "最小等待還原方法數閾值"
                 StartTask -> "啟動脫殼任務"
                 Cancel -> "取消"
                 StopTask -> "停止任務"
                 ExportArtifacts -> "匯出產物 DEX"
-                ExportSuccess -> "已成功匯出 DEX 產物至 Download/Dexforge 目錄"
-                ExportFailed -> "匯出產物失敗，未找到 DEX 檔案"
+                ExportSuccess -> "已成功匯出 %d 個 DEX 檔案至: %s"
+                ExportFailed -> "匯出產物失敗: %s"
+                NothingToExport -> "未在產物目錄中發現可匯出的 DEX 檔案"
+                StopFailed -> "停止任務失敗: %s"
+                Back -> "返回"
+                DexInventory -> "方法數: %d | 類別數: %d"
+                DexByteSize -> "大小: %d B"
+                Suggestion -> "建議: %s"
+                MaxRuntimeSec -> "執行逾時預算 (秒)"
                 StatusRunning -> "執行中"
                 StatusCompleted -> "已完成"
                 StatusFailed -> "失敗"
@@ -119,14 +137,20 @@ internal sealed class TaskStrings : Strings<TaskStrings>(Bindings) {
                 StageRestoreDesc -> "Counter method extraction packers by intercepting and reconstructing CodeItems."
                 NoDexoptToggle -> "Enable no-dexopt whitelist"
                 NoDexoptDesc -> "Add package to no-dexopt whitelist to prevent AOT compilation from bypassing hooks."
-                MaxRuntimeMs -> "Max Runtime Timeout (ms)"
                 WaitMethodCount -> "Min Wait Method Count Threshold"
                 StartTask -> "Start Task"
                 Cancel -> "Cancel"
                 StopTask -> "Stop Task"
                 ExportArtifacts -> "Export Artifact DEX"
-                ExportSuccess -> "Successfully exported DEX artifacts to Download/Dexforge"
-                ExportFailed -> "Failed to export artifacts, no DEX files found"
+                ExportSuccess -> "Exported %d DEX files to: %s"
+                ExportFailed -> "Failed to export artifacts: %s"
+                NothingToExport -> "No exportable DEX files found in artifacts"
+                StopFailed -> "Failed to stop task: %s"
+                Back -> "Back"
+                DexInventory -> "Methods: %d | Classes: %d"
+                DexByteSize -> "Size: %d B"
+                Suggestion -> "Suggestion: %s"
+                MaxRuntimeSec -> "Max runtime budget (seconds)"
                 StatusRunning -> "Running"
                 StatusCompleted -> "Completed"
                 StatusFailed -> "Failed"

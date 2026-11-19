@@ -42,14 +42,39 @@ public data class TaskMonitorUiState(
      */
     public val isExporting: Boolean,
     /**
-     * 产物导出操作结果的即时提示文案；为 null 表示无活跃提示
+     * 停止或导出操作的一次性结果提示；为 null 表示无活跃提示
      */
-    public val exportMessage: String?,
+    public val message: TaskMonitorMessage?,
     /**
      * 状态单向分发下游事件汇
      */
     public val eventSink: (TaskMonitorUiEvent) -> Unit,
 ) : CircuitUiState
+
+/**
+ * 任务监控界面的一次性操作结果，文案由 UI 层解析。
+ */
+public sealed interface TaskMonitorMessage {
+    /**
+     * 已导出 [count] 个 DEX 文件至 [directory]
+     */
+    public data class Exported(public val count: Int, public val directory: String) : TaskMonitorMessage
+
+    /**
+     * 产物目录中没有可导出的 DEX
+     */
+    public data object NothingToExport : TaskMonitorMessage
+
+    /**
+     * 导出失败，[reason] 为底层异常信息
+     */
+    public data class ExportFailed(public val reason: String?) : TaskMonitorMessage
+
+    /**
+     * 停止任务失败，[reason] 为底层异常信息
+     */
+    public data class StopFailed(public val reason: String?) : TaskMonitorMessage
+}
 
 /**
  * 任务监控界面用户交互事件密封接口。
@@ -71,7 +96,7 @@ public sealed interface TaskMonitorUiEvent : CircuitUiEvent {
     public data object ExportArtifacts : TaskMonitorUiEvent
 
     /**
-     * 关闭导出成功/失败的浮动提示条
+     * 结果提示已展示，清除提示状态
      */
-    public data object DismissExportMessage : TaskMonitorUiEvent
+    public data object MessageShown : TaskMonitorUiEvent
 }

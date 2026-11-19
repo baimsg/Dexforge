@@ -3,6 +3,6 @@ plugins {
 }
 
 dependencies {
-    implementation(projects.platform.system)
+    implementation(projects.data.core)
     implementation(projects.feature.mcp)
 }

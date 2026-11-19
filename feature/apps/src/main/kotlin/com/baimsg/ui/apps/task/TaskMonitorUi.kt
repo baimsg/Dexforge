@@ -97,11 +97,12 @@ public fun TaskMonitorUi(
     val snackbarHostState = remember { SnackbarHostState() }
     var selectedTabIndex by remember { mutableIntStateOf(0) }
 
-    // 处理导出提示消息
-    state.exportMessage?.let { message ->
+    // 处理停止与导出结果提示
+    state.message?.let { message ->
+        val text = message.asString()
         LaunchedEffect(message) {
-            snackbarHostState.showSnackbar(message)
-            state.eventSink(TaskMonitorUiEvent.DismissExportMessage)
+            snackbarHostState.showSnackbar(text)
+            state.eventSink(TaskMonitorUiEvent.MessageShown)
         }
     }
 
@@ -133,7 +134,7 @@ public fun TaskMonitorUi(
                     IconButton(onClick = { state.eventSink(TaskMonitorUiEvent.Back) }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "返回",
+                            contentDescription = TaskStrings.Back.asString(),
                         )
                     }
                 },
@@ -477,12 +478,12 @@ private fun DexRecordCard(dex: DexRecord) {
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = "方法数: ${dex.inventory.methodIdCount} | 类数: ${dex.inventory.classCount}",
+                    text = TaskStrings.DexInventory.asString(dex.inventory.methodIdCount, dex.inventory.classCount),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    text = "大小: ${dex.byteSize} B",
+                    text = TaskStrings.DexByteSize.asString(dex.byteSize),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -584,7 +585,7 @@ private fun EventLogItem(event: TaskEvent) {
         }
         if (reasonInfo.suggestion.isNotBlank()) {
             Text(
-                text = "建议: ${reasonInfo.suggestion}",
+                text = TaskStrings.Suggestion.asString(reasonInfo.suggestion),
                 color = Color(0xFF81C784),
                 fontSize = 11.sp,
                 modifier = Modifier.padding(start = 8.dp, top = 2.dp),
@@ -640,6 +641,14 @@ private fun TaskBottomActionBar(
             Text(TaskStrings.ExportArtifacts.asString())
         }
     }
+}
+
+@Composable
+private fun TaskMonitorMessage.asString(): String = when (this) {
+    is TaskMonitorMessage.Exported -> TaskStrings.ExportSuccess.asString(count, directory)
+    TaskMonitorMessage.NothingToExport -> TaskStrings.NothingToExport.asString()
+    is TaskMonitorMessage.ExportFailed -> TaskStrings.ExportFailed.asString(reason.orEmpty())
+    is TaskMonitorMessage.StopFailed -> TaskStrings.StopFailed.asString(reason.orEmpty())
 }
 
 private data class Quadruple<A, B, C, D>(

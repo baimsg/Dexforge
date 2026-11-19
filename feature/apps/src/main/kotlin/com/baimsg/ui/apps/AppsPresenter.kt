@@ -12,6 +12,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.baimsg.common.ktx.log.logE
 import com.baimsg.common.ktx.log.logI
+import com.baimsg.data.task.DexforgePaths
 import com.baimsg.data.task.TaskCoordinator
 import com.baimsg.domain.interactors.InitializedApps
 import com.baimsg.domain.interactors.UpdateApps
@@ -129,7 +130,7 @@ public fun AppsPresenter(
                     )
                     if (result.isSuccess) {
                         logI("Task started successfully for ${event.app.packageName}")
-                        val taskDir = "${event.config.output.root}/tasks/${event.config.task.id}"
+                        val taskDir = DexforgePaths.taskDir(event.config.output.root, event.config.task.id)
                         navigator.goTo(
                             TaskMonitorScreen(
                                 packageName = event.app.packageName,
@@ -141,9 +142,9 @@ public fun AppsPresenter(
                     } else {
                         val exception = result.exceptionOrNull()
                         logE("Failed to start task for ${event.app.packageName}", exception)
+                        // 无可用描述时置空串，由 UI 只展示通用失败文案
                         taskStartError = exception?.message?.ifBlank { null }
-                            ?: exception?.javaClass?.simpleName
-                            ?: "未知异常"
+                            ?: exception?.javaClass?.simpleName.orEmpty()
                     }
                 }
             }
