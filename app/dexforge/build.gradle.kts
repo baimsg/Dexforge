@@ -15,7 +15,10 @@ dependencies {
 
     implementation(projects.framework.routing)
     implementation(projects.framework.mcp)
+    implementation(projects.feature.home)
+    implementation(projects.feature.dashboard)
     implementation(projects.feature.apps)
+    implementation(projects.feature.tasks)
     implementation(projects.feature.settings)
     implementation(projects.feature.tutorial)
 

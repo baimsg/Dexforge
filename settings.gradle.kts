@@ -66,8 +66,11 @@ include(":framework:designsystem")
 include(":framework:apk")
 include(":framework:mcp")
 
-include(":feature:tutorial")
+include(":feature:home")
+include(":feature:dashboard")
 include(":feature:apps")
+include(":feature:tasks")
 include(":feature:settings")
+include(":feature:tutorial")
 
 include(":app:dexforge")

@@ -23,6 +23,17 @@ internal sealed class AppsStrings : Strings<AppsStrings>(Bindings) {
     data object Version : AppsStrings()
     data object System : AppsStrings()
     data object User : AppsStrings()
+    data object ConfigTitle : AppsStrings()
+    data object StageDiscover : AppsStrings()
+    data object StageDiscoverDesc : AppsStrings()
+    data object StageRestore : AppsStrings()
+    data object StageRestoreDesc : AppsStrings()
+    data object NoDexoptToggle : AppsStrings()
+    data object NoDexoptDesc : AppsStrings()
+    data object MaxRuntimeSec : AppsStrings()
+    data object ActiveStage : AppsStrings()
+    data object StartTask : AppsStrings()
+    data object Cancel : AppsStrings()
 
     private data object Bindings : StringsBindings<AppsStrings>(
         Lang.SIMPLIFIED_CHINESE to { item, _ ->
@@ -41,6 +52,17 @@ internal sealed class AppsStrings : Strings<AppsStrings>(Bindings) {
                 Version -> "版本"
                 System -> "系统"
                 User -> "用户"
+                ConfigTitle -> "脱壳任务配置"
+                StageDiscover -> "Discover 模式（内存 DEX 扫描转储）"
+                StageDiscoverDesc -> "快速枚举并转储进程中已加载的所有 DexFile 内存快照。"
+                StageRestore -> "Restore 模式（指令级抽取与还原）"
+                StageRestoreDesc -> "针对函数抽取壳，动态拦截 CodeItem 填回，重构标准 DEX。"
+                NoDexoptToggle -> "启用 no-dexopt 免预编译"
+                NoDexoptDesc -> "将目标应用写入系统免编译白名单，防止 AOT 预编译破坏运行时钩子。"
+                MaxRuntimeSec -> "运行超时预算 (秒)"
+                ActiveStage -> "执行阶段"
+                StartTask -> "启动脱壳任务"
+                Cancel -> "取消"
             }
         },
         Lang.TRADITIONAL_CHINESE to { item, _ ->
@@ -59,6 +81,17 @@ internal sealed class AppsStrings : Strings<AppsStrings>(Bindings) {
                 Version -> "版本"
                 System -> "系統"
                 User -> "使用者"
+                ConfigTitle -> "脫殼任務配置"
+                StageDiscover -> "Discover 模式（記憶體 DEX 掃描轉儲）"
+                StageDiscoverDesc -> "快速列舉並轉儲程序中已載入的所有 DexFile 記憶體快照。"
+                StageRestore -> "Restore 模式（指令級抽取與還原）"
+                StageRestoreDesc -> "針對函數抽取殼，動態攔截 CodeItem 填回，重構標準 DEX。"
+                NoDexoptToggle -> "啟用 no-dexopt 免預編譯"
+                NoDexoptDesc -> "將目標應用程式寫入系統免編譯白名單，防止 AOT 預編譯破壞執行階段鉤子。"
+                MaxRuntimeSec -> "執行逾時預算 (秒)"
+                ActiveStage -> "執行階段"
+                StartTask -> "啟動脫殼任務"
+                Cancel -> "取消"
             }
         },
         Lang.ENGLISH to { item, _ ->
@@ -77,6 +110,17 @@ internal sealed class AppsStrings : Strings<AppsStrings>(Bindings) {
                 Version -> "Version"
                 System -> "System"
                 User -> "User"
+                ConfigTitle -> "DexForge Task Configuration"
+                StageDiscover -> "Discover Mode (Memory DEX Dump)"
+                StageDiscoverDesc -> "Quickly enumerate and dump all loaded DexFiles in process memory."
+                StageRestore -> "Restore Mode (Instruction Recovery)"
+                StageRestoreDesc -> "Counter method extraction packers by intercepting and reconstructing CodeItems."
+                NoDexoptToggle -> "Enable no-dexopt whitelist"
+                NoDexoptDesc -> "Add package to no-dexopt whitelist to prevent AOT compilation from bypassing hooks."
+                MaxRuntimeSec -> "Max runtime budget (seconds)"
+                ActiveStage -> "Stage"
+                StartTask -> "Start Task"
+                Cancel -> "Cancel"
             }
         },
     )

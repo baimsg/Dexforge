@@ -35,7 +35,7 @@ import com.baimsg.ui.apps.composable.AppsEmptyState
 import com.baimsg.ui.apps.composable.AppsErrorState
 import com.baimsg.ui.apps.composable.AppsLoadingState
 import com.baimsg.ui.apps.strings.AppsStrings
-import com.baimsg.ui.apps.task.composable.TaskConfigBottomSheet
+import com.baimsg.ui.apps.composable.TaskConfigBottomSheet
 import com.baimsg.ui.routing.AppsScreen
 import com.slack.circuit.codegen.annotations.CircuitInject
 import dev.zacsweers.metro.AppScope
