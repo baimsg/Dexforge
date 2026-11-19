@@ -4,7 +4,16 @@ import com.slack.circuit.runtime.screen.Screen
 import kotlinx.parcelize.Parcelize
 
 @Parcelize
+public data object HomeScreen : Screen
+
+@Parcelize
+public data object DashboardScreen : Screen
+
+@Parcelize
 public data object AppsScreen : Screen
+
+@Parcelize
+public data object TasksScreen : Screen
 
 @Parcelize
 public data object SettingsScreen : Screen

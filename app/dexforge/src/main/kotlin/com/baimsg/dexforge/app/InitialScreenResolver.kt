@@ -2,7 +2,7 @@ package com.baimsg.dexforge.app
 
 import com.baimsg.common.coroutines.AppCoroutineDispatchers
 import com.baimsg.data.user.UserDataSource
-import com.baimsg.ui.routing.AppsScreen
+import com.baimsg.ui.routing.HomeScreen
 import com.baimsg.ui.routing.TutorialEntryPoint
 import com.baimsg.ui.routing.TutorialScreen
 import com.slack.circuit.runtime.screen.Screen
@@ -26,7 +26,7 @@ internal class InitialScreenResolver(
         }
 
         if (tutorialCompleted) {
-            AppsScreen
+            HomeScreen
         } else {
             TutorialScreen(entryPoint = TutorialEntryPoint.FIRST_RUN)
         }

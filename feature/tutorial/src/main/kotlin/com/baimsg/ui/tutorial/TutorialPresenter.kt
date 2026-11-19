@@ -14,7 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import com.baimsg.common.ktx.packageutils.isAtLeastAndroid11
 import com.baimsg.data.user.UserDataSource
-import com.baimsg.ui.routing.AppsScreen
+import com.baimsg.ui.routing.HomeScreen
 import com.baimsg.ui.routing.TutorialEntryPoint
 import com.baimsg.ui.routing.TutorialScreen
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -58,7 +58,7 @@ public fun TutorialPresenter(
                         try {
                             userDataSource.doneTutorial.set(true)
                             when (screen.entryPoint) {
-                                TutorialEntryPoint.FIRST_RUN -> navigator.resetRoot(AppsScreen)
+                                TutorialEntryPoint.FIRST_RUN -> navigator.resetRoot(HomeScreen)
                                 TutorialEntryPoint.SETTINGS -> navigator.pop()
                             }
                         } catch (cancellation: CancellationException) {

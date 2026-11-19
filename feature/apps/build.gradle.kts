@@ -4,6 +4,6 @@ plugins {
 
 dependencies {
     implementation(projects.data.core)
-    implementation(projects.platform.system)
+    implementation(projects.feature.mcp)
     implementation(libs.androidx.composeMaterialIconsExtended)
 }
