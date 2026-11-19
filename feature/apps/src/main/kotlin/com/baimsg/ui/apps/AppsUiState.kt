@@ -39,6 +39,10 @@ public data class AppsUiState(
      */
     public val selectedAppForConfig: AppInfo? = null,
     /**
+     * 启动脱壳任务失败时的错误信息；为 null 时表示无错误
+     */
+    public val taskStartError: String? = null,
+    /**
      * 状态单向分发下游事件汇
      */
     public val eventSink: (AppsUiEvent) -> Unit,
@@ -69,6 +73,11 @@ public sealed interface AppsUiEvent : CircuitUiEvent {
      * 错误提示已展示，重置失败状态标记
      */
     public data object RefreshErrorShown : AppsUiEvent
+
+    /**
+     * 脱壳任务启动错误提示已展示，重置错误状态
+     */
+    public data object TaskStartErrorShown : AppsUiEvent
 
     /**
      * 用户点击某个应用条目，请求打开脱壳任务配置底部弹窗

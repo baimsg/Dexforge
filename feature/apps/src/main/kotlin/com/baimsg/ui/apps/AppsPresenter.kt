@@ -10,6 +10,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import com.baimsg.common.ktx.log.logE
+import com.baimsg.common.ktx.log.logI
 import com.baimsg.data.task.TaskCoordinator
 import com.baimsg.domain.interactors.InitializedApps
 import com.baimsg.domain.interactors.UpdateApps
@@ -50,6 +52,7 @@ public fun AppsPresenter(
 ): AppsUiState {
     var query by rememberSaveable { mutableStateOf("") }
     var refreshFailed by remember { mutableStateOf(false) }
+    var taskStartError by remember { mutableStateOf<String?>(null) }
     var refreshRequest by remember { mutableLongStateOf(0L) }
     var selectedAppForConfig by remember { mutableStateOf<AppInfo?>(null) }
     val coroutineScope = rememberCoroutineScope()
@@ -81,6 +84,7 @@ public fun AppsPresenter(
         isRefreshing = isRefreshing,
         refreshFailed = refreshFailed,
         selectedAppForConfig = selectedAppForConfig,
+        taskStartError = taskStartError,
     ) { event ->
         when (event) {
             AppsUiEvent.OpenSettings -> navigator.goTo(SettingsScreen)
@@ -103,6 +107,8 @@ public fun AppsPresenter(
 
             AppsUiEvent.RefreshErrorShown -> refreshFailed = false
 
+            AppsUiEvent.TaskStartErrorShown -> taskStartError = null
+
             is AppsUiEvent.SelectApp -> {
                 selectedAppForConfig = event.app
             }
@@ -114,12 +120,15 @@ public fun AppsPresenter(
             is AppsUiEvent.StartTask -> {
                 selectedAppForConfig = null
                 coroutineScope.launch {
+                    logI("Initiating task for ${event.app.packageName} (taskId=${event.config.task.id}, uid=${event.app.uid})")
                     val result = coordinator.startTask(
                         packageName = event.app.packageName,
                         config = event.config,
                         autoEnableNoDexopt = event.autoNoDexopt,
+                        targetUid = event.app.uid,
                     )
                     if (result.isSuccess) {
+                        logI("Task started successfully for ${event.app.packageName}")
                         val taskDir = "${event.config.output.root}/tasks/${event.config.task.id}"
                         navigator.goTo(
                             TaskMonitorScreen(
@@ -130,8 +139,11 @@ public fun AppsPresenter(
                             ),
                         )
                     } else {
-                        // 启动失败时通过刷新标记抛出或触发错误感知
-                        refreshFailed = true
+                        val exception = result.exceptionOrNull()
+                        logE("Failed to start task for ${event.app.packageName}", exception)
+                        taskStartError = exception?.message?.ifBlank { null }
+                            ?: exception?.javaClass?.simpleName
+                            ?: "未知异常"
                     }
                 }
             }

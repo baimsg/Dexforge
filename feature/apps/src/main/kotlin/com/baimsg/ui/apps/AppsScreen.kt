@@ -65,11 +65,24 @@ public fun AppsUi(
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val refreshFailedMessage = AppsStrings.RefreshFailed.asString()
+    val taskStartFailedPrefix = AppsStrings.TaskStartFailed.asString()
 
     if (state.refreshFailed) {
         LaunchedEffect(state.refreshFailed) {
             snackbarHostState.showSnackbar(refreshFailedMessage)
             state.eventSink(AppsUiEvent.RefreshErrorShown)
+        }
+    }
+
+    state.taskStartError?.let { errorMessage ->
+        LaunchedEffect(errorMessage) {
+            val message = if (errorMessage.isNotBlank()) {
+                "$taskStartFailedPrefix: $errorMessage"
+            } else {
+                taskStartFailedPrefix
+            }
+            snackbarHostState.showSnackbar(message)
+            state.eventSink(AppsUiEvent.TaskStartErrorShown)
         }
     }
 

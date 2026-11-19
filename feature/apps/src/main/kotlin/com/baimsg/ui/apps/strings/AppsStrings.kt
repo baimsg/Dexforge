@@ -13,6 +13,7 @@ internal sealed class AppsStrings : Strings<AppsStrings>(Bindings) {
     data object OpenSettings : AppsStrings()
     data object Refresh : AppsStrings()
     data object RefreshFailed : AppsStrings()
+    data object TaskStartFailed : AppsStrings()
     data object SearchPlaceholder : AppsStrings()
     data object Clear : AppsStrings()
     data object Loading : AppsStrings()
@@ -30,6 +31,7 @@ internal sealed class AppsStrings : Strings<AppsStrings>(Bindings) {
                 OpenSettings -> "设置"
                 Refresh -> "刷新"
                 RefreshFailed -> "刷新应用列表失败"
+                TaskStartFailed -> "启动脱壳任务失败"
                 SearchPlaceholder -> "搜索应用名称或包名"
                 Clear -> "清除"
                 Loading -> "正在加载应用列表"
@@ -47,6 +49,7 @@ internal sealed class AppsStrings : Strings<AppsStrings>(Bindings) {
                 OpenSettings -> "設定"
                 Refresh -> "重新整理"
                 RefreshFailed -> "重新整理應用程式清單失敗"
+                TaskStartFailed -> "啟動脫殼任務失敗"
                 SearchPlaceholder -> "搜尋應用程式名稱或套件名稱"
                 Clear -> "清除"
                 Loading -> "正在載入應用程式清單"
@@ -64,6 +67,7 @@ internal sealed class AppsStrings : Strings<AppsStrings>(Bindings) {
                 OpenSettings -> "Settings"
                 Refresh -> "Refresh"
                 RefreshFailed -> "Failed to refresh app list"
+                TaskStartFailed -> "Failed to start unpacking task"
                 SearchPlaceholder -> "Search app name or package"
                 Clear -> "Clear"
                 Loading -> "Loading apps"
