@@ -1,5 +1,6 @@
 package com.baimsg.data.task
 
+import android.annotation.SuppressLint
 import com.baimsg.android.policy.PolicyManager
 
 /**
@@ -7,7 +8,20 @@ import com.baimsg.android.policy.PolicyManager
  *
  * 任务输出、注入配置与产物导出相关的路径只在此处维护，避免 Presenter、MCP 与核心层各自拼接。
  */
+@SuppressLint("SdCardPath")
 public object DexforgePaths {
+
+    /**
+     * 系统固件中的 DexForge 发布版本清单路径
+     */
+    public const val SYSTEM_RELEASE_MANIFEST_PATH: String = "/system/etc/dexforge/release.json"
+
+    /**
+     * 32 位与 64 位 ART 运行时库以及 installd 守护进程路径
+     */
+    public const val LIBART_32_PATH: String = "/apex/com.android.art/lib/libart.so"
+    public const val LIBART_64_PATH: String = "/apex/com.android.art/lib64/libart.so"
+    public const val INSTALLD_64_PATH: String = "/system/bin/installd"
 
     /**
      * `no-dexopt` 免编译白名单文件路径
