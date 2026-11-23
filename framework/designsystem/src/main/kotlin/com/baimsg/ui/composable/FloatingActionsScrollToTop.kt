@@ -31,7 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.baimsg.ui.icon.DebuggingIcons
+import com.baimsg.ui.icon.BmIcons
 import com.baimsg.ui.ktx.lists.smoothScrollToTop
 import com.baimsg.ui.ktx.painter.asPainterOrNull
 import com.baimsg.ui.theme.DexforgeTheme
@@ -138,7 +138,7 @@ public fun BoxScope.FloatingActions(
                     }, modifier = Modifier
                         .padding(bottom = 16.dp)
                 ) {
-                    Icon(imageVector = DebuggingIcons.ArrowUpward, contentDescription = "")
+                    Icon(imageVector = BmIcons.ArrowUpward, contentDescription = "")
                 }
             }
         }

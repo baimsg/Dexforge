@@ -7,7 +7,7 @@ import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
 @Suppress("UnusedReceiverParameter")
-public val DebuggingIcons.Server: ImageVector
+public val BmIcons.Server: ImageVector
     get() {
         if (_Server != null) {
             return _Server!!

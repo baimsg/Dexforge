@@ -7,7 +7,7 @@ import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
 @Suppress("UnusedReceiverParameter")
-public val DebuggingIcons.LauncherMonochrome: ImageVector
+public val BmIcons.LauncherMonochrome: ImageVector
     get() {
         if (_LauncherMonochrome != null) {
             return _LauncherMonochrome!!

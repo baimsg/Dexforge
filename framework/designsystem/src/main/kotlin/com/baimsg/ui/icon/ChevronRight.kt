@@ -13,7 +13,7 @@ import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
 @Suppress("UnusedReceiverParameter")
-public val DebuggingIcons.ChevronRight: ImageVector
+public val BmIcons.ChevronRight: ImageVector
     get() {
         if (_ChevronRight != null) {
             return _ChevronRight!!

@@ -78,7 +78,7 @@ import androidx.compose.ui.unit.isFinite
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.util.fastFirst
 import com.baimsg.common.strings.CommonStrings
-import com.baimsg.ui.icon.DebuggingIcons
+import com.baimsg.ui.icon.BmIcons
 import com.baimsg.ui.ktx.layout.roundedShape
 import com.baimsg.ui.preview.MultiThemePreviews
 import com.baimsg.ui.theme.DexforgePreviewTheme
@@ -367,7 +367,7 @@ private fun SearchTextField(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = DebuggingIcons.Search,
+                            imageVector = BmIcons.Search,
                             contentDescription = CommonStrings.Search.asString(),
                             tint = colors.searchTextContentColor
                         )
@@ -390,7 +390,7 @@ private fun SearchTextField(
                                 colors = IconButtonDefaults.iconButtonColors(contentColor = colors.searchTextContentColor)
                             ) {
                                 Icon(
-                                    imageVector = DebuggingIcons.Clear,
+                                    imageVector = BmIcons.Clear,
                                     contentDescription = CommonStrings.Search.asString()
                                 )
                             }
@@ -414,7 +414,7 @@ private fun SearchTextField(
                 colors = IconButtonDefaults.iconButtonColors(contentColor = colors.searchTextContentColor)
             ) {
                 Icon(
-                    imageVector = DebuggingIcons.ArrowBack,
+                    imageVector = BmIcons.ArrowBack,
                     contentDescription = CommonStrings.Search.asString()
                 )
             }
@@ -538,11 +538,11 @@ internal fun PreviewPackageSearchBar() {
                     IconButton(onClick = {
                         active = active.not()
                     }) {
-                        Icon(imageVector = DebuggingIcons.Search, contentDescription = "")
+                        Icon(imageVector = BmIcons.Search, contentDescription = "")
 
                     }
                     IconButton(onClick = { }) {
-                        Icon(imageVector = DebuggingIcons.FilterAlt, contentDescription = "")
+                        Icon(imageVector = BmIcons.FilterAlt, contentDescription = "")
 
                     }
                 },

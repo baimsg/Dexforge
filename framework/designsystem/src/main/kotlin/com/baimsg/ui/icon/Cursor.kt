@@ -9,7 +9,7 @@ import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
 @Suppress("UnusedReceiverParameter")
-public val DebuggingIcons.Cursor: ImageVector
+public val BmIcons.Cursor: ImageVector
     get() {
         if (_Cursor != null) {
             return _Cursor!!

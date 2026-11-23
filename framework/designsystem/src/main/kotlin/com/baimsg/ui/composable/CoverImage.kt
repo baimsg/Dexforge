@@ -28,7 +28,7 @@ import coil3.compose.LocalPlatformContext
 import coil3.compose.rememberAsyncImagePainter
 import coil3.request.ImageRequest
 import coil3.request.crossfade
-import com.baimsg.ui.icon.DebuggingIcons
+import com.baimsg.ui.icon.BmIcons
 import com.baimsg.ui.icon.LauncherMonochrome
 import com.baimsg.ui.theme.DexforgeTheme
 import com.valentinilk.shimmer.ShimmerBounds
@@ -59,7 +59,7 @@ public fun CoverImage(
     contentScale: ContentScale = ContentScale.Crop,
     alignment: Alignment = Alignment.Center,
     shape: Shape = RectangleShape,
-    icon: Painter? = rememberVectorPainter(DebuggingIcons.LauncherMonochrome),
+    icon: Painter? = rememberVectorPainter(BmIcons.LauncherMonochrome),
     iconPadding: Dp = if (size != Dp.Unspecified) size * 0.29f else 28.dp,
     contentDescription: String? = null,
     elevation: Dp = 0.dp,

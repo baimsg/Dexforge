@@ -7,7 +7,7 @@ import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
 @Suppress("UnusedReceiverParameter")
-public val DebuggingIcons.LauncherForeground: ImageVector
+public val BmIcons.LauncherForeground: ImageVector
     get() {
         if (_LauncherForeground != null) {
             return _LauncherForeground!!

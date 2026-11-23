@@ -13,7 +13,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.painterResource
 import androidx.core.graphics.drawable.toBitmap
-import com.baimsg.ui.icon.DebuggingIcons
+import com.baimsg.ui.icon.BmIcons
 import com.baimsg.ui.icon.LauncherMonochrome
 
 /**
@@ -22,7 +22,7 @@ import com.baimsg.ui.icon.LauncherMonochrome
  */
 @Composable
 public fun Any?.toPainter(): Painter {
-    return asPainter { rememberVectorPainter(DebuggingIcons.LauncherMonochrome) }
+    return asPainter { rememberVectorPainter(BmIcons.LauncherMonochrome) }
 }
 
 @Composable

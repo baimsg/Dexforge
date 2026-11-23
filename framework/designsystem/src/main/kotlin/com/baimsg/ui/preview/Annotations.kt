@@ -35,11 +35,13 @@ public object MultiThemePreviewDefinition {
     name = MultiThemePreviewDefinition.LightMode.Name,
     group = MultiThemePreviewDefinition.Group,
     uiMode = MultiThemePreviewDefinition.LightMode.UiMode,
+    locale = "zh-rCN",
 )
 @Preview(
     name = MultiThemePreviewDefinition.DarkMode.Name,
     group = MultiThemePreviewDefinition.Group,
     uiMode = MultiThemePreviewDefinition.DarkMode.UiMode,
+    locale = "zh-rCN",
 )
 public annotation class MultiThemePreviews
 
@@ -49,18 +51,21 @@ public annotation class MultiThemePreviews
  */
 @VisibleForTesting
 public object MultiLanguagePreviewDefinition {
-    public const val Group: String = "Language"
+    public const val GROUP: String = "Language"
 
     public object Japanese {
-        public const val Name: String = "Japanese"
-        public const val Locale: String = "ja_JP"
-        public const val Language: String = "ja"
+        public const val NAME: String = "Japanese"
+        public const val LOCALE: String = "ja"
     }
 
     public object English {
-        public const val Name: String = "English"
-        public const val Locale: String = "en_US"
-        public const val Language: String = "en"
+        public const val NAME: String = "English"
+        public const val LOCALE: String = "en"
+    }
+
+    public object TraditionalChinese {
+        public const val NAME: String = "繁體中文"
+        public const val LOCALE: String = "zh-rTW"
     }
 }
 
@@ -71,13 +76,13 @@ public object MultiLanguagePreviewDefinition {
  * Note: locale param need to follow [locale qualifier](https://developer.android.com/guide/topics/resources/providing-resources#LocaleQualifier).
  */
 @Preview(
-    name = MultiLanguagePreviewDefinition.Japanese.Name,
-    group = MultiLanguagePreviewDefinition.Group,
-    locale = MultiLanguagePreviewDefinition.Japanese.Language,
+    name = MultiLanguagePreviewDefinition.TraditionalChinese.NAME,
+    group = MultiLanguagePreviewDefinition.GROUP,
+    locale = MultiLanguagePreviewDefinition.TraditionalChinese.LOCALE,
 )
 @Preview(
-    name = MultiLanguagePreviewDefinition.English.Name,
-    group = MultiLanguagePreviewDefinition.Group,
-    locale = MultiLanguagePreviewDefinition.English.Language,
+    name = MultiLanguagePreviewDefinition.English.NAME,
+    group = MultiLanguagePreviewDefinition.GROUP,
+    locale = MultiLanguagePreviewDefinition.English.LOCALE,
 )
 public annotation class MultiLanguagePreviews

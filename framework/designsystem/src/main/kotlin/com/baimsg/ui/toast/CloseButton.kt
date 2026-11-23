@@ -22,7 +22,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import com.baimsg.ui.icon.DebuggingIcons
+import com.baimsg.ui.icon.BmIcons
 import com.baimsg.ui.ktx.painter.toPainter
 
 /**
@@ -57,7 +57,7 @@ public fun ToastCloseButton(
         contentAlignment = Alignment.Center,
     ) {
         Image(
-            painter = DebuggingIcons.CloseFullscreen.toPainter(),
+            painter = BmIcons.CloseFullscreen.toPainter(),
             contentDescription = contentDescription,
             colorFilter = ColorFilter.tint(tint),
         )

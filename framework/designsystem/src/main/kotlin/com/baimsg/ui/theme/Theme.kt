@@ -27,7 +27,9 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.window.core.layout.WindowSizeClass
 import com.baimsg.model.theme.Theme
+import com.baimsg.type.theme.BuiltInFontFamily
 import com.baimsg.type.theme.ColorMode
+import com.baimsg.type.theme.ColorSource
 import com.baimsg.ui.systemui.LocalSystemUiController
 import com.baimsg.ui.systemui.rememberSystemUiController
 import com.baimsg.ui.systemui.setSystemBarsColor
@@ -47,7 +49,11 @@ private val LightColorScheme = lightColorScheme(
 
 @Composable
 public fun DexforgeTheme(
-    theme: Theme,
+    theme: Theme = Theme(
+        colorMode = ColorMode.System,
+        colorSource = ColorSource.Default,
+        fontFamily = BuiltInFontFamily.System
+    ),
     content: @Composable () -> Unit
 ) {
     val windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass

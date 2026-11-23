@@ -7,7 +7,7 @@ import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
 @Suppress("UnusedReceiverParameter")
-public val DebuggingIcons.EyeOpen: ImageVector
+public val BmIcons.EyeOpen: ImageVector
     get() {
         if (_EyeOpen != null) {
             return _EyeOpen!!

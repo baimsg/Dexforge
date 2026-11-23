@@ -29,3 +29,6 @@ public inline val TextStyle.bold: TextStyle
 
 public inline val TextStyle.center: TextStyle
     get() = align(TextAlign.Center)
+
+public inline val TextStyle.end: TextStyle
+    get() = align(TextAlign.End)
