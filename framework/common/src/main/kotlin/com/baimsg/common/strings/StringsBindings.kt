@@ -50,7 +50,20 @@ internal fun Locale.asLang() = when (this.language) {
     Lang.SIMPLIFIED_CHINESE.language -> Lang.SIMPLIFIED_CHINESE
     Lang.TRADITIONAL_CHINESE.language -> Lang.TRADITIONAL_CHINESE
     Lang.ENGLISH.language -> Lang.ENGLISH
-    else -> Lang.SIMPLIFIED_CHINESE
+    else -> {
+        val lang = this.language.lowercase()
+        if (lang == "zh") {
+            val script = this.script.lowercase()
+            val region = this.region.uppercase()
+            // 繁体中文判定：显式声明为 Hant 脚本，或地区为台湾/香港/澳门
+            if (script.contains("hant") || region in setOf("TW", "HK", "MO")) {
+                Lang.TRADITIONAL_CHINESE
+            } else {
+                Lang.SIMPLIFIED_CHINESE
+            }
+        } else {
+            Lang.ENGLISH
+        }
+    }
 }
-
 
