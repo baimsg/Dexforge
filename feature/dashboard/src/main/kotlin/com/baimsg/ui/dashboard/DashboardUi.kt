@@ -24,6 +24,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.baimsg.ui.dashboard.composable.DeviceBaselineCard
@@ -33,6 +34,7 @@ import com.baimsg.ui.dashboard.composable.StatActionCard
 import com.baimsg.ui.dashboard.strings.DashboardStrings
 import com.baimsg.ui.icon.BmIcons
 import com.baimsg.ui.ktx.modifier.scroll.overScrollVertical
+import com.baimsg.ui.ktx.modifier.scroll.parabolaScrollEasing
 import com.baimsg.ui.routing.DashboardScreen
 import com.slack.circuit.codegen.annotations.CircuitInject
 import dev.zacsweers.metro.AppScope
@@ -45,6 +47,7 @@ internal fun DashboardUi(
 ) {
     val scrollState = rememberScrollState()
     val context = LocalContext.current
+    val density = LocalDensity.current
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -90,7 +93,15 @@ internal fun DashboardUi(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = contentPadding.calculateTopPadding())
-                .overScrollVertical()
+                .overScrollVertical(
+                    scrollEasing = { x1, x2 ->
+                        parabolaScrollEasing(
+                            currentOffset = x1,
+                            newOffset = x2,
+                            density = density.density
+                        )
+                    }
+                )
                 .verticalScroll(scrollState)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),

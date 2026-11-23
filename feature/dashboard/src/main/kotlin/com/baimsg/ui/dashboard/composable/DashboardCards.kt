@@ -180,9 +180,13 @@ internal fun EngineHealthHeroCard(
             )
 
             AnimatedVisibility(!rootGranted || !rootServiceActive) {
-                Button(
+                OutlinedButton(
                     onClick = onFixClick,
                     enabled = !isChecking,
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor= MaterialTheme.colorScheme.onErrorContainer
+                    ),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
@@ -388,14 +392,14 @@ private fun EngineHealthHeroCardPreview() {
         Surface {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 EngineHealthHeroCard(
-                    rootGranted = true,
+                    rootGranted = false,
                     rootServiceActive = false,
                     releaseId = null,
                     releaseLabel = null,
                     art32PatchedStatus = ArtifactVerifyStatus.MATCH,
                     art64PatchedStatus = ArtifactVerifyStatus.MATCH,
                     installdPatchedStatus = ArtifactVerifyStatus.MATCH,
-                    isChecking = true,
+                    isChecking = false,
                     onFixClick = {},
                 )
                 DeviceBaselineCard(1)
