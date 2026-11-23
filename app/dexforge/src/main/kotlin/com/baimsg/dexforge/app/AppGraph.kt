@@ -1,6 +1,7 @@
 package com.baimsg.dexforge.app
 
 import android.app.Application
+import com.baimsg.data.theme.ThemeDataSource
 import com.baimsg.database.di.DatabaseBindings
 import com.baimsg.datastore.di.DataStoreBindings
 import com.slack.circuit.foundation.Circuit
@@ -28,6 +29,8 @@ internal interface AppGraph {
 
     val circuit: Circuit
     val initialScreenResolver: InitialScreenResolver
+
+    val themeDataSource: ThemeDataSource
     val mcpServerController: com.baimsg.framework.mcp.server.McpServerController
 
     @DependencyGraph.Factory

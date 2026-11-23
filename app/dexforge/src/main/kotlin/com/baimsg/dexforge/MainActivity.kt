@@ -4,9 +4,11 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import com.baimsg.dexforge.app.AppGraph
+import com.baimsg.ui.theme.DexforgeTheme
 import com.slack.circuit.foundation.CircuitCompositionLocals
 import com.slack.circuit.foundation.NavigableCircuitContent
 import com.slack.circuit.foundation.navstack.rememberSaveableNavStack
@@ -31,18 +33,24 @@ class MainActivity : ComponentActivity() {
             val initialScreen = appGraph.initialScreenResolver.resolve()
 
             setContent {
-                CircuitCompositionLocals(appGraph.circuit) {
-                    val navStack = rememberSaveableNavStack(root = initialScreen)
-                    val navigator = rememberCircuitNavigator(
-                        navStack = navStack,
-                        onRootPop = { finish() },
-                        enableBackHandler = true,
-                    )
 
-                    NavigableCircuitContent(
-                        navigator = navigator,
-                        navStack = navStack,
-                    )
+                val theme by appGraph.themeDataSource.collectAsState()
+
+                DexforgeTheme(theme = theme) {
+
+                    CircuitCompositionLocals(appGraph.circuit) {
+                        val navStack = rememberSaveableNavStack(root = initialScreen)
+                        val navigator = rememberCircuitNavigator(
+                            navStack = navStack,
+                            onRootPop = { finish() },
+                            enableBackHandler = true,
+                        )
+
+                        NavigableCircuitContent(
+                            navigator = navigator,
+                            navStack = navStack,
+                        )
+                    }
                 }
             }
 
