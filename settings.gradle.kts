@@ -49,6 +49,7 @@ enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 include(":thirdparty:arsc-lib")
 include(":thirdparty:mutator")
+include(":thirdparty:sonner")
 
 include(":platform:system")
 include(":platform:hidden-api")

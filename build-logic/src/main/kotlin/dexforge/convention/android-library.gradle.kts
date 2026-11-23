@@ -38,7 +38,10 @@ android {
     namespace = getDefaultPackageName(project.path)
 
     defaultConfig {
-        consumerProguardFiles("consumer-rules.pro")
+        val rules = file("consumer-rules.pro")
+        if (rules.exists()) {
+            consumerProguardFiles(rules)
+        }
     }
 
     compileOptions {
