@@ -6,6 +6,7 @@ import com.topjohnwu.superuser.Shell
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.nio.charset.StandardCharsets
+import java.security.MessageDigest
 
 /**
  * 基于 libsu Root Shell 与特权 NIO 文件系统的文件操作工具类。
@@ -253,6 +254,40 @@ public object RootFileUtils {
     public suspend fun fileContainsSymbol(path: String, token: String): Boolean = withContext(Dispatchers.IO) {
         if (path.isBlank() || token.isBlank()) return@withContext false
         Shell.cmd("grep -q '$token' '$path' 2>/dev/null").exec().isSuccess
+    }
+
+    /**
+     * 以特权方式计算指定文件的 SHA-256（优先通过 RootService 的 NIO 文件流读取，回退 sha256sum）。
+     *
+     * @param path 目标文件绝对路径
+     * @return 小写十六进制 SHA-256 字符串
+     */
+    public suspend fun sha256(path: String): Result<String> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(path.isNotBlank()) { "Path cannot be blank" }
+            LocalServices.getFileSystemManager()?.let { fs ->
+                runCatching {
+                    val digest = MessageDigest.getInstance("SHA-256")
+                    fs.getFile(path).newInputStream().use { input ->
+                        val buffer = ByteArray(64 * 1024)
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            digest.update(buffer, 0, count)
+                        }
+                    }
+                    return@runCatching digest.digest().joinToString("") { byte ->
+                        "%02x".format(byte.toInt() and 0xff)
+                    }
+                }.onSuccess { return@withContext Result.success(it) }
+            }
+            val result = Shell.cmd("sha256sum '$path' 2>/dev/null").exec()
+            val hash = result.out.firstOrNull()?.trim()?.substringBefore(' ')?.lowercase()
+            if (!result.isSuccess || hash.isNullOrBlank() || hash.length != 64) {
+                throw IllegalStateException("Failed to compute sha256 for $path")
+            }
+            hash
+        }
     }
 
     /**

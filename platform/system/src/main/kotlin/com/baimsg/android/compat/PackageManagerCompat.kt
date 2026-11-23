@@ -11,6 +11,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.IPackageInstaller
 import android.content.pm.IPackageManager
 import android.content.pm.IPackageManagerN
+import android.content.pm.IPackageManagerV37
 import android.content.pm.LauncherApps
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
@@ -48,6 +49,7 @@ import com.baimsg.android.users.Users
 import com.baimsg.android.util.BroadcastUtils
 import com.baimsg.android.util.ContextUtils
 import com.baimsg.android.util.ExUtils
+import misc.utils.VersionCodes
 import com.baimsg.android.util.Utils
 import dev.rikka.tools.refine.Refine
 
@@ -219,6 +221,11 @@ public object PackageManagerCompat {
         @UserIdInt userId: Int
     ): List<PackageInfo> {
         try {
+            if (Build.VERSION.SDK_INT >= VersionCodes.CINNAMON_BUN) {
+                return Refine.unsafeCast<IPackageManagerV37>(pm)
+                    .getInstalledPackages(flags.toLong(), userId)
+                    ?.list ?: emptyList()
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 return pm.getInstalledPackages(flags.toLong(), userId)?.list ?: emptyList()
             }
@@ -328,7 +335,7 @@ public object PackageManagerCompat {
             info.receivers = receivers
             info.permissions = permissions
         }
-        return requireNotNull(info)
+        return info
     }
 
     @Throws(RemoteException::class, PackageManager.NameNotFoundException::class)
