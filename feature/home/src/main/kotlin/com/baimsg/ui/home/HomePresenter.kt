@@ -34,6 +34,7 @@ public fun HomePresenter(
                         newRoot = navEvent.newRoot,
                         options = navEvent.options,
                     )
+
                     else -> Unit
                 }
             }

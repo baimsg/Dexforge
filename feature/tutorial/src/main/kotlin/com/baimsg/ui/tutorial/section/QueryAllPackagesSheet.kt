@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.baimsg.ui.tutorial.composable.PermissionStatus
-import com.baimsg.ui.icon.DebuggingIcons
+import com.baimsg.ui.icon.BmIcons
 import com.baimsg.ui.preview.MultiThemePreviews
 import com.baimsg.ui.theme.DexforgePreviewTheme
 import com.baimsg.ui.theme.DexforgeTheme
@@ -27,7 +27,7 @@ internal fun QueryAllPackagesSheet(
     onRequestInstalledAppsAccess: () -> Unit,
 ) {
     TutorialSheet(
-        image = DebuggingIcons.apps,
+        image = BmIcons.Apps,
         contentDescription = null,
         title = {
             Text(text = TutorialStrings.InstalledAppsTitle.asString())

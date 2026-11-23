@@ -11,7 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.baimsg.ui.icon.DebuggingIcons
+import com.baimsg.ui.icon.BmIcons
 import com.baimsg.ui.icon.LauncherForeground
 import com.baimsg.ui.preview.MultiThemePreviews
 import com.baimsg.ui.theme.DexforgePreviewTheme
@@ -23,7 +23,7 @@ internal fun WelcomeSheet(contentPadding: PaddingValues) {
     TutorialSheet(
         illustration = {
             Image(
-                imageVector = DebuggingIcons.LauncherForeground,
+                imageVector = BmIcons.LauncherForeground,
                 contentDescription = null,
                 modifier = Modifier.size(160.dp),
             )

@@ -1,14 +1,8 @@
 package com.baimsg.ui.home
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.Assignment
-import androidx.compose.material.icons.filled.Dashboard
-import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material.icons.outlined.Assignment
-import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.baimsg.ui.icon.BmIcons
 import com.baimsg.ui.routing.AppsScreen
 import com.baimsg.ui.routing.DashboardScreen
 import com.baimsg.ui.routing.TasksScreen
@@ -27,18 +21,18 @@ public enum class HomeTab(
 ) {
     DASHBOARD(
         screen = DashboardScreen,
-        selectedIcon = Icons.Filled.Dashboard,
-        unselectedIcon = Icons.Outlined.Dashboard,
+        selectedIcon = BmIcons.DashboardFilled,
+        unselectedIcon = BmIcons.Dashboard,
     ),
     APPS(
         screen = AppsScreen,
-        selectedIcon = Icons.Filled.Apps,
-        unselectedIcon = Icons.Outlined.Apps,
+        selectedIcon = BmIcons.AppsFilled,
+        unselectedIcon = BmIcons.Apps,
     ),
     TASKS(
         screen = TasksScreen,
-        selectedIcon = Icons.Filled.Assignment,
-        unselectedIcon = Icons.Outlined.Assignment,
+        selectedIcon =   BmIcons.AssignmentFilled,
+        unselectedIcon = BmIcons.Assignment,
     ),
 }
 
