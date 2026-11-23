@@ -1,8 +1,8 @@
 package com.baimsg.ui.dashboard.composable
 
 import android.os.Build
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,24 +13,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.Memory
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.outlined.Cable
-import androidx.compose.material.icons.outlined.Dns
-import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,18 +37,26 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.baimsg.data.task.DexforgePaths
+import com.baimsg.type.environment.ArtifactVerifyStatus
 import com.baimsg.ui.dashboard.strings.DashboardStrings
+import com.baimsg.ui.icon.BmIcons
+import com.baimsg.ui.ktx.theme.end
+import com.baimsg.ui.preview.MultiThemePreviews
+import com.baimsg.ui.theme.DexforgeTheme
 
 @Composable
 internal fun EngineHealthHeroCard(
     rootGranted: Boolean,
     rootServiceActive: Boolean,
-    art64Patched: Boolean,
-    art32Patched: Boolean,
+    releaseId: String?,
+    releaseLabel: String?,
+    art64PatchedStatus: ArtifactVerifyStatus,
+    art32PatchedStatus: ArtifactVerifyStatus,
+    installdPatchedStatus: ArtifactVerifyStatus,
     isChecking: Boolean,
     onFixClick: () -> Unit,
 ) {
-    val allHealthy = rootGranted && (art64Patched || art32Patched)
+    val allHealthy = rootGranted && (art64PatchedStatus.isMatch() || art32PatchedStatus.isMatch()) && installdPatchedStatus.isMatch()
     val containerColor = when {
         allHealthy -> MaterialTheme.colorScheme.primaryContainer
         rootGranted -> MaterialTheme.colorScheme.secondaryContainer
@@ -90,9 +92,9 @@ internal fun EngineHealthHeroCard(
                 ) {
                     Icon(
                         imageVector = when {
-                            allHealthy -> Icons.Default.CheckCircle
-                            rootGranted -> Icons.Default.Warning
-                            else -> Icons.Default.Error
+                            allHealthy -> BmIcons.CheckCircle
+                            rootGranted -> BmIcons.Warning
+                            else -> BmIcons.Error
                         },
                         contentDescription = null,
                         tint = contentColor,
@@ -104,14 +106,20 @@ internal fun EngineHealthHeroCard(
                     Text(
                         text = when {
                             allHealthy -> DashboardStrings.EngineHealthy.asString()
-                            rootGranted -> DashboardStrings.EngineVerifying.asString()
+                            rootGranted && isChecking -> DashboardStrings.EngineVerifying.asString()
+                            rootGranted -> DashboardStrings.EngineEnvIncomplete.asString()
                             else -> DashboardStrings.EngineNotReady.asString()
                         },
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                     )
+                    val subtitleText = if (!releaseId.isNullOrBlank()) {
+                        if (!releaseLabel.isNullOrBlank()) "$releaseId ($releaseLabel)" else releaseId
+                    } else {
+                        DashboardStrings.EngineSubtitle.asString()
+                    }
                     Text(
-                        text = DashboardStrings.EngineSubtitle.asString(),
+                        text = subtitleText,
                         style = MaterialTheme.typography.labelMedium,
                         color = contentColor.copy(alpha = 0.8f),
                     )
@@ -120,9 +128,9 @@ internal fun EngineHealthHeroCard(
 
             HorizontalDivider(color = contentColor.copy(alpha = 0.15f))
 
-            // 三项核心指标明细
+            // 四项核心指标明细
             EngineCheckRow(
-                icon = Icons.Outlined.Security,
+                icon = BmIcons.Security,
                 label = DashboardStrings.RootCheckLabel.asString(),
                 statusText = if (rootGranted) {
                     DashboardStrings.RootCheckGranted.asString()
@@ -134,21 +142,33 @@ internal fun EngineHealthHeroCard(
             )
 
             EngineCheckRow(
-                icon = Icons.Default.Memory,
+                icon = BmIcons.Memory,
                 label = DashboardStrings.ArtCheckLabel.asString(),
                 statusText = when {
-                    art64Patched && art32Patched -> DashboardStrings.ArtBothPatched.asString()
-                    art64Patched -> DashboardStrings.Art64Patched.asString()
-                    art32Patched -> DashboardStrings.Art32Patched.asString()
                     isChecking -> DashboardStrings.ArtChecking.asString()
+                    art64PatchedStatus.isMatch() && art32PatchedStatus.isMatch() -> DashboardStrings.ArtBothPatched.asString()
+                    art64PatchedStatus.isMatch() -> DashboardStrings.Art64Patched.asString()
+                    art32PatchedStatus.isMatch() -> DashboardStrings.Art32Patched.asString()
                     else -> DashboardStrings.ArtMissing.asString()
                 },
-                ok = art64Patched || art32Patched,
+                ok = art64PatchedStatus.isMatch() || art32PatchedStatus.isMatch(),
                 contentColor = contentColor,
             )
 
             EngineCheckRow(
-                icon = Icons.Outlined.Cable,
+                icon = BmIcons.Memory,
+                label = DashboardStrings.InstalldCheckLabel.asString(),
+                statusText = when {
+                    isChecking -> DashboardStrings.ArtChecking.asString()
+                    installdPatchedStatus.isMatch() -> DashboardStrings.InstalldPatched.asString()
+                    else -> DashboardStrings.InstalldMissing.asString()
+                },
+                ok = installdPatchedStatus.isMatch(),
+                contentColor = contentColor,
+            )
+
+            EngineCheckRow(
+                icon = BmIcons.Cable,
                 label = DashboardStrings.RootServiceLabel.asString(),
                 statusText = if (rootServiceActive) {
                     DashboardStrings.RootServiceConnected.asString()
@@ -159,7 +179,7 @@ internal fun EngineHealthHeroCard(
                 contentColor = contentColor,
             )
 
-            if (!rootGranted || !rootServiceActive) {
+            AnimatedVisibility(!rootGranted || !rootServiceActive) {
                 Button(
                     onClick = onFixClick,
                     enabled = !isChecking,
@@ -217,56 +237,6 @@ private fun EngineCheckRow(
     }
 }
 
-@Composable
-internal fun StatActionCard(
-    icon: ImageVector,
-    title: String,
-    valueText: String,
-    subtitle: String,
-    modifier: Modifier = Modifier,
-    highlight: Boolean = false,
-    onClick: (() -> Unit)? = null,
-) {
-    OutlinedCard(
-        modifier = modifier.then(
-            if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier,
-        ),
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = if (highlight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Text(
-                text = valueText,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = if (highlight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-            )
-        }
-    }
-}
 
 @Composable
 internal fun McpControlCard(
@@ -294,7 +264,7 @@ internal fun McpControlCard(
                     modifier = Modifier.weight(1f),
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Dns,
+                        imageVector = BmIcons.Dns,
                         contentDescription = null,
                         tint = if (running) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -303,6 +273,7 @@ internal fun McpControlCard(
                             text = DashboardStrings.McpTitle.asString(),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = if (running) {
@@ -327,7 +298,7 @@ internal fun McpControlCard(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Icon(
-                        imageVector = Icons.Default.ContentCopy,
+                        imageVector = BmIcons.ContentCopy,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
                     )
@@ -368,13 +339,18 @@ internal fun DeviceBaselineCard(
                     fontWeight = FontWeight.SemiBold,
                 )
                 AssistChip(
-                    onClick = {},
+                    onClick = {
+
+                    },
                     label = { Text(DashboardStrings.TotalTasks.asString(totalTasksCount)) },
                 )
             }
 
             InfoLine(label = DashboardStrings.DeviceModel.asString(), value = "${Build.MANUFACTURER} ${Build.MODEL} (${Build.DEVICE})")
-            InfoLine(label = DashboardStrings.AndroidVersion.asString(), value = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+            InfoLine(
+                label = DashboardStrings.AndroidVersion.asString(),
+                value = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
+            )
             InfoLine(label = DashboardStrings.SupportedAbis.asString(), value = Build.SUPPORTED_ABIS.joinToString(", "))
             InfoLine(label = DashboardStrings.NoDexoptPolicyPath.asString(), value = DexforgePaths.NO_DEXOPT_POLICY_PATH)
         }
@@ -388,7 +364,8 @@ private fun InfoLine(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.Top
     ) {
         Text(
             text = label,
@@ -396,9 +373,40 @@ private fun InfoLine(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
+            modifier = Modifier.weight(1f),
             text = value,
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodySmall.end,
             fontWeight = FontWeight.Medium,
         )
+    }
+}
+
+@MultiThemePreviews
+@Composable
+private fun EngineHealthHeroCardPreview() {
+    DexforgeTheme {
+        Surface {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                EngineHealthHeroCard(
+                    rootGranted = true,
+                    rootServiceActive = false,
+                    releaseId = null,
+                    releaseLabel = null,
+                    art32PatchedStatus = ArtifactVerifyStatus.MATCH,
+                    art64PatchedStatus = ArtifactVerifyStatus.MATCH,
+                    installdPatchedStatus = ArtifactVerifyStatus.MATCH,
+                    isChecking = true,
+                    onFixClick = {},
+                )
+                DeviceBaselineCard(1)
+                McpControlCard(
+                    running = false,
+                    port = 5555,
+                    activeClients = 1,
+                    onToggle = {},
+                    onCopyAdbCommand = {},
+                )
+            }
+        }
     }
 }

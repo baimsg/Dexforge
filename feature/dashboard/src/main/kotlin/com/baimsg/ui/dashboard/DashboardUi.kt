@@ -14,24 +14,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CleaningServices
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -41,42 +31,31 @@ import com.baimsg.ui.dashboard.composable.EngineHealthHeroCard
 import com.baimsg.ui.dashboard.composable.McpControlCard
 import com.baimsg.ui.dashboard.composable.StatActionCard
 import com.baimsg.ui.dashboard.strings.DashboardStrings
+import com.baimsg.ui.icon.BmIcons
+import com.baimsg.ui.ktx.modifier.scroll.overScrollVertical
 import com.baimsg.ui.routing.DashboardScreen
 import com.slack.circuit.codegen.annotations.CircuitInject
 import dev.zacsweers.metro.AppScope
 
-@OptIn(ExperimentalMaterial3Api::class)
 @CircuitInject(DashboardScreen::class, AppScope::class)
 @Composable
-public fun DashboardUi(
+internal fun DashboardUi(
     state: DashboardUiState,
     modifier: Modifier = Modifier,
 ) {
-    val snackbarHostState = remember { SnackbarHostState() }
     val scrollState = rememberScrollState()
     val context = LocalContext.current
 
-    state.message?.let { message ->
-        val text = message.asString()
-        LaunchedEffect(message) {
-            snackbarHostState.showSnackbar(text)
-            state.eventSink(DashboardUiEvent.MessageShown)
-        }
-    }
-
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
-                    Column {
-                        Text(
-                            text = DashboardStrings.Title.asString(),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
+                    Text(
+                        text = DashboardStrings.Title.asString(),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                    )
                 },
                 actions = {
                     IconButton(
@@ -90,7 +69,7 @@ public fun DashboardUi(
                             )
                         } else {
                             Icon(
-                                imageVector = Icons.Outlined.Refresh,
+                                imageVector = BmIcons.Refresh,
                                 contentDescription = DashboardStrings.RefreshEnv.asString(),
                             )
                         }
@@ -99,7 +78,7 @@ public fun DashboardUi(
                         onClick = { state.eventSink(DashboardUiEvent.OpenSettings) },
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.Settings,
+                            imageVector = BmIcons.Settings,
                             contentDescription = DashboardStrings.OpenSettings.asString(),
                         )
                     }
@@ -111,6 +90,7 @@ public fun DashboardUi(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = contentPadding.calculateTopPadding())
+                .overScrollVertical()
                 .verticalScroll(scrollState)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -119,8 +99,11 @@ public fun DashboardUi(
             EngineHealthHeroCard(
                 rootGranted = state.rootGranted,
                 rootServiceActive = state.rootServiceActive,
-                art64Patched = state.art64Patched,
-                art32Patched = state.art32Patched,
+                releaseId = state.releaseId,
+                releaseLabel = state.releaseLabel,
+                art64PatchedStatus = state.art64PatchedStatus,
+                art32PatchedStatus = state.art32PatchedStatus,
+                installdPatchedStatus = state.installdPatchedStatus,
                 isChecking = state.isCheckingEnv,
                 onFixClick = { state.eventSink(DashboardUiEvent.RequestRootAndConnect) },
             )
@@ -131,7 +114,7 @@ public fun DashboardUi(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 StatActionCard(
-                    icon = Icons.Outlined.Shield,
+                    icon = BmIcons.Shield,
                     title = DashboardStrings.NoDexoptTitle.asString(),
                     valueText = DashboardStrings.NoDexoptCount.asString(state.noDexoptPackages.size),
                     subtitle = if (state.noDexoptPackages.isEmpty()) {
@@ -143,7 +126,7 @@ public fun DashboardUi(
                 )
 
                 StatActionCard(
-                    icon = Icons.Default.CleaningServices,
+                    icon = BmIcons.ElectricalServices,
                     title = DashboardStrings.InjectedConfigsTitle.asString(),
                     valueText = DashboardStrings.InjectedConfigsCount.asString(state.activeInjectedConfigsCount),
                     subtitle = if (state.activeInjectedConfigsCount > 0) {

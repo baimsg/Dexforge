@@ -10,21 +10,24 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import com.baimsg.data.environment.DexforgeEnvironment
 import com.baimsg.data.environment.EnvironmentRepository
 import com.baimsg.data.environment.PrivilegeRepository
 import com.baimsg.framework.mcp.server.McpServerController
 import com.baimsg.framework.mcp.service.McpForegroundService
+import com.baimsg.model.environment.DexforgeEnvironment
+import com.baimsg.type.environment.ArtifactVerifyStatus
 import com.baimsg.ui.routing.DashboardScreen
 import com.baimsg.ui.routing.SettingsScreen
+import com.baimsg.ui.wrapEventSink
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import dev.zacsweers.metro.AppScope
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 @CircuitInject(DashboardScreen::class, AppScope::class)
 @Composable
-public fun DashboardPresenter(
+internal fun DashboardPresenter(
     privilegeRepository: PrivilegeRepository,
     environmentRepository: EnvironmentRepository,
     mcpController: McpServerController,
@@ -47,30 +50,20 @@ public fun DashboardPresenter(
     LaunchedEffect(refreshTrigger) {
         isCheckingEnv = true
         try {
-            rootGranted = privilegeRepository.isRootGranted()
+            // 首次进入时主动获取/复用 Root Shell，避免已授权设备冷启动第一帧因 CachedShell 尚未初始化而误报未授权
+            rootGranted = privilegeRepository.isRootGranted() || privilegeRepository.requestRoot()
             if (rootGranted) {
                 privilegeRepository.ensureRootServiceConnected()
-                environment = environmentRepository.probe()
             }
+            // 系统 release.json 与 ART SHA-256 校验无需 Root 即可直读；
+            // 若已有 Root，则同时统计 no-dexopt 名单、注入配置及 installd 特权兜底校验。
+            environment = environmentRepository.probe(includeRootStats = rootGranted)
         } finally {
             isCheckingEnv = false
         }
     }
 
-    return DashboardUiState(
-        isCheckingEnv = isCheckingEnv,
-        rootGranted = rootGranted,
-        rootServiceActive = rootServiceActive,
-        art64Patched = environment?.art64Patched == true,
-        art32Patched = environment?.art32Patched == true,
-        noDexoptPackages = environment?.noDexoptPackages.orEmpty(),
-        activeInjectedConfigsCount = environment?.activeConfigsCount ?: 0,
-        totalTasksCount = environment?.totalTasksCount ?: 0,
-        mcpRunning = mcpRunning,
-        mcpPort = mcpPort,
-        mcpActiveClients = mcpActiveClients,
-        message = message,
-    ) { event ->
+    val eventSink: CoroutineScope.(DashboardUiEvent) -> Unit = { event ->
         when (event) {
             DashboardUiEvent.RefreshEnv -> {
                 if (!isCheckingEnv) {
@@ -82,7 +75,11 @@ public fun DashboardPresenter(
                 coroutineScope.launch {
                     isCheckingEnv = true
                     try {
-                        rootGranted = privilegeRepository.requestRoot()
+                        if (!rootGranted) {
+                            rootGranted = privilegeRepository.requestRoot()
+                        } else {
+                            privilegeRepository.ensureRootServiceConnected()
+                        }
                         if (rootGranted) {
                             refreshTrigger++
                         } else {
@@ -123,4 +120,23 @@ public fun DashboardPresenter(
             }
         }
     }
+
+    return DashboardUiState(
+        isCheckingEnv = isCheckingEnv,
+        rootGranted = rootGranted,
+        rootServiceActive = rootServiceActive,
+        releaseId = environment?.releaseManifest?.releaseId?.ifBlank { null },
+        releaseLabel = environment?.releaseManifest?.label?.ifBlank { null },
+        art64PatchedStatus = environment?.libart64Verification?.status ?: ArtifactVerifyStatus.FAILED,
+        art32PatchedStatus = environment?.libart32Verification?.status ?: ArtifactVerifyStatus.FAILED,
+        installdPatchedStatus = environment?.installd64Verification?.status ?: ArtifactVerifyStatus.FAILED,
+        noDexoptPackages = environment?.noDexoptPackages.orEmpty(),
+        activeInjectedConfigsCount = environment?.activeConfigsCount ?: 0,
+        totalTasksCount = environment?.totalTasksCount ?: 0,
+        mcpRunning = mcpRunning,
+        mcpPort = mcpPort,
+        mcpActiveClients = mcpActiveClients,
+        message = message,
+        eventSink = wrapEventSink(eventSink)
+    )
 }

@@ -14,6 +14,7 @@ internal sealed class DashboardStrings : Strings<DashboardStrings>(Bindings) {
 
     data object EngineHealthy : DashboardStrings()
     data object EngineVerifying : DashboardStrings()
+    data object EngineEnvIncomplete : DashboardStrings()
     data object EngineNotReady : DashboardStrings()
     data object EngineSubtitle : DashboardStrings()
     data object RootCheckLabel : DashboardStrings()
@@ -25,6 +26,9 @@ internal sealed class DashboardStrings : Strings<DashboardStrings>(Bindings) {
     data object Art32Patched : DashboardStrings()
     data object ArtChecking : DashboardStrings()
     data object ArtMissing : DashboardStrings()
+    data object InstalldCheckLabel : DashboardStrings()
+    data object InstalldPatched : DashboardStrings()
+    data object InstalldMissing : DashboardStrings()
     data object RootServiceLabel : DashboardStrings()
     data object RootServiceConnected : DashboardStrings()
     data object RootServiceDisconnected : DashboardStrings()
@@ -62,17 +66,21 @@ internal sealed class DashboardStrings : Strings<DashboardStrings>(Bindings) {
                 OpenSettings -> "设置"
                 EngineHealthy -> "DexForge ART 引擎运行正常"
                 EngineVerifying -> "Root 已就绪 · 正在校验 ART 补丁"
+                EngineEnvIncomplete -> "Root 已就绪 · ART 补丁或 install 校验失败"
                 EngineNotReady -> "运行环境未就绪 (缺少 Root 权限)"
                 EngineSubtitle -> "Protocol Schema v1 · Global Mount Namespace"
                 RootCheckLabel -> "Root 特权与全局命名空间"
                 RootCheckGranted -> "已授权 (MOUNT_MASTER)"
                 RootCheckDenied -> "未授权"
                 ArtCheckLabel -> "ART 运行时补丁 (libart.so)"
-                ArtBothPatched -> "arm64 + armv7a 双架构已注入"
-                Art64Patched -> "arm64-v8a 已注入"
-                Art32Patched -> "armeabi-v7a 已注入"
+                ArtBothPatched -> "arm64 + armv7a SHA-256 校验通过"
+                Art64Patched -> "arm64-v8a SHA-256 校验通过"
+                Art32Patched -> "armeabi-v7a SHA-256 校验通过"
                 ArtChecking -> "检测中…"
-                ArtMissing -> "未检测到 DexForgeRuntime 符号"
+                ArtMissing -> "未通过 release.json 校验"
+                InstalldCheckLabel -> "免编译守护进程 (installd)"
+                InstalldPatched -> "SHA-256 校验通过"
+                InstalldMissing -> "未校验通过"
                 RootServiceLabel -> "特权 Binder 隧道 (RootService)"
                 RootServiceConnected -> "已连接 (UID: 0)"
                 RootServiceDisconnected -> "未连接 (使用 Shell 回退)"
@@ -106,17 +114,21 @@ internal sealed class DashboardStrings : Strings<DashboardStrings>(Bindings) {
                 OpenSettings -> "設定"
                 EngineHealthy -> "DexForge ART 引擎運作正常"
                 EngineVerifying -> "Root 已就緒 · 正在校驗 ART 修補"
+                EngineEnvIncomplete -> "Root 已就緒 · ART 修補或 install 驗證失敗"
                 EngineNotReady -> "執行環境未就緒 (缺少 Root 權限)"
                 EngineSubtitle -> "Protocol Schema v1 · Global Mount Namespace"
                 RootCheckLabel -> "Root 特權與全域命名空間"
                 RootCheckGranted -> "已授權 (MOUNT_MASTER)"
                 RootCheckDenied -> "未授權"
                 ArtCheckLabel -> "ART 執行階段修補 (libart.so)"
-                ArtBothPatched -> "arm64 + armv7a 雙架構已注入"
-                Art64Patched -> "arm64-v8a 已注入"
-                Art32Patched -> "armeabi-v7a 已注入"
+                ArtBothPatched -> "arm64 + armv7a SHA-256 校驗通過"
+                Art64Patched -> "arm64-v8a SHA-256 校驗通過"
+                Art32Patched -> "armeabi-v7a SHA-256 校驗通過"
                 ArtChecking -> "檢測中…"
-                ArtMissing -> "未偵測到 DexForgeRuntime 符號"
+                ArtMissing -> "未通過 release.json 校驗"
+                InstalldCheckLabel -> "免編譯守護程序 (installd)"
+                InstalldPatched -> "SHA-256 校驗通過"
+                InstalldMissing -> "未校驗通過"
                 RootServiceLabel -> "特權 Binder 隧道 (RootService)"
                 RootServiceConnected -> "已連線 (UID: 0)"
                 RootServiceDisconnected -> "未連線 (使用 Shell 備援)"
@@ -150,17 +162,21 @@ internal sealed class DashboardStrings : Strings<DashboardStrings>(Bindings) {
                 OpenSettings -> "Settings"
                 EngineHealthy -> "DexForge ART engine is healthy"
                 EngineVerifying -> "Root ready · verifying ART patch"
+                EngineEnvIncomplete -> "Root ready · ART patch or install failed"
                 EngineNotReady -> "Environment not ready (root missing)"
                 EngineSubtitle -> "Protocol Schema v1 · Global Mount Namespace"
                 RootCheckLabel -> "Root & global mount namespace"
                 RootCheckGranted -> "Granted (MOUNT_MASTER)"
                 RootCheckDenied -> "Not granted"
                 ArtCheckLabel -> "ART runtime patch (libart.so)"
-                ArtBothPatched -> "arm64 + armv7a injected"
-                Art64Patched -> "arm64-v8a injected"
-                Art32Patched -> "armeabi-v7a injected"
+                ArtBothPatched -> "arm64 + armv7a SHA-256 verified"
+                Art64Patched -> "arm64-v8a SHA-256 verified"
+                Art32Patched -> "armeabi-v7a SHA-256 verified"
                 ArtChecking -> "Checking…"
-                ArtMissing -> "DexForgeRuntime symbol not found"
+                ArtMissing -> "Failed release.json verification"
+                InstalldCheckLabel -> "No-dexopt daemon (installd)"
+                InstalldPatched -> "SHA-256 verified"
+                InstalldMissing -> "Not verified"
                 RootServiceLabel -> "Privileged Binder tunnel (RootService)"
                 RootServiceConnected -> "Connected (UID: 0)"
                 RootServiceDisconnected -> "Not connected (shell fallback)"
