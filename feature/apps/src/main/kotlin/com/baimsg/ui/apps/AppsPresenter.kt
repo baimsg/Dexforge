@@ -3,13 +3,11 @@ package com.baimsg.ui.apps
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.baimsg.common.ktx.log.logE
@@ -26,12 +24,15 @@ import com.baimsg.type.AppType
 import com.baimsg.type.SortBy
 import com.baimsg.type.SortOrder
 import com.baimsg.ui.UiMessage
+import com.baimsg.ui.apps.strings.AppsStrings
 import com.baimsg.ui.routing.AppsScreen
 import com.baimsg.ui.routing.SettingsScreen
 import com.baimsg.ui.routing.TaskMonitorScreen
+import com.baimsg.ui.wrapEventSink
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import dev.zacsweers.metro.AppScope
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /**
@@ -41,13 +42,13 @@ import kotlinx.coroutines.launch
  * 1. **首启建档与二次增量更新**：通过 [InitializedApps] 自动判别——首次启动执行全量建档并推送进度，
  *    二次启动秒开本地缓存列表并在后台静默触发 [UpdateApps] 差量同步；
  * 2. **多维检索与持久化过滤排序**：联动 [AppFilterDataSource] 持久化保存用户的应用分类（用户/系统/全部）、
- *    可启动项过滤与排序偏好，并驱动 [ObserverApps] 响应式输出列表；
+ *    可启动项、`no-dexopt` 白名单过滤与排序偏好，并驱动 [ObserverApps] 响应式输出列表；
  * 3. **脱壳配置与任务拉起**：响应目标应用点击拉起配置面板，联动 [TaskCoordinator] 执行策略注入与冷启动，
  *    并在成功后流转至 [TaskMonitorScreen]。
  */
 @CircuitInject(AppsScreen::class, AppScope::class)
 @Composable
-public fun AppsPresenter(
+internal fun AppsPresenter(
     observerApps: ObserverApps,
     initializedApps: InitializedApps,
     updateApps: UpdateApps,
@@ -57,51 +58,28 @@ public fun AppsPresenter(
     navigator: Navigator,
 ): AppsUiState {
     var query by rememberSaveable { mutableStateOf("") }
-    var onlyNoDexopt by rememberSaveable { mutableStateOf(false) }
-
-    val persistedFilter by appFilterDataSource.collectAsState()
-    val scopeFilter = remember(persistedFilter.appTypes) {
-        when {
-            AppType.User in persistedFilter.appTypes -> AppScopeFilter.USER
-            AppType.System in persistedFilter.appTypes -> AppScopeFilter.SYSTEM
-            else -> AppScopeFilter.ALL
-        }
-    }
-    val onlyLaunchable = AppType.HasActivities in persistedFilter.appTypes
-    val sortBy = persistedFilter.sortBy
-    val sortOrder = persistedFilter.sortOrder
-
-    var refreshFailed by remember { mutableStateOf(false) }
-    var taskStartError by remember { mutableStateOf<String?>(null) }
     var refreshRequest by remember { mutableLongStateOf(0L) }
     var selectedAppForConfig by remember { mutableStateOf<AppInfo?>(null) }
     val messages = remember { mutableStateListOf<UiMessage>() }
-    val coroutineScope = rememberCoroutineScope()
 
-    val observedApps by observerApps.stateFlow.collectAsState()
+    val appFilter by appFilterDataSource.collectAsState()
+    val apps by observerApps.stateFlow.collectAsState()
     val initialization by initializedApps.flow.collectAsState()
     val isRefreshing by updateApps.inProgress.collectAsState(initial = false)
     val environment by environmentRepository.environment.collectAsState()
     val noDexoptPackages = environment?.noDexoptPackages.orEmpty()
 
-    val filteredApps by remember(observedApps, onlyNoDexopt, noDexoptPackages) {
-        derivedStateOf {
-            if (onlyNoDexopt) {
-                observedApps.filter { it.packageName in noDexoptPackages }
-            } else {
-                observedApps
-            }
-        }
-    }
+    val refreshFailedMessage = AppsStrings.RefreshFailed.asString()
+    val taskStartFailedPrefix = AppsStrings.TaskStartFailed.asString()
 
     LaunchedEffect(Unit) {
         initializedApps()
     }
 
-    LaunchedEffect(query, persistedFilter, refreshRequest) {
+    LaunchedEffect(query, appFilter, noDexoptPackages, refreshRequest) {
         val appTypes = buildSet {
             add(AppType.Install)
-            addAll(persistedFilter.appTypes)
+            addAll(appFilter.appTypes)
         }
         observerApps(
             ObserverApps.Params(
@@ -109,45 +87,43 @@ public fun AppsPresenter(
                 loadSettings = true,
                 filter = ObserverApps.Filter(
                     query = query.trim(),
-                    sortBy = sortBy,
-                    sortOrder = sortOrder,
+                    sortBy = appFilter.sortBy,
+                    sortOrder = appFilter.sortOrder,
                     appTypes = appTypes,
+                    noDexoptPackages = noDexoptPackages,
                 ),
             ),
         )
     }
 
-    return AppsUiState(
-        initialization = initialization,
-        apps = filteredApps,
-        query = query,
-        scopeFilter = scopeFilter,
-        onlyLaunchable = onlyLaunchable,
-        onlyNoDexopt = onlyNoDexopt,
-        sortBy = sortBy,
-        sortOrder = sortOrder,
-        noDexoptPackages = noDexoptPackages,
-        isRefreshing = isRefreshing,
-        refreshFailed = refreshFailed,
-        selectedAppForConfig = selectedAppForConfig,
-        taskStartError = taskStartError,
-        messages = messages.toList(),
-    ) { event ->
+    val eventSink: CoroutineScope.(AppsUiEvent) -> Unit = { event ->
         when (event) {
             AppsUiEvent.OpenSettings -> navigator.goTo(SettingsScreen)
 
             is AppsUiEvent.QueryChanged -> query = event.query
 
-            is AppsUiEvent.ScopeFilterChanged -> {
-                coroutineScope.launch {
+            is AppsUiEvent.ToggleAppType -> {
+                launch {
                     appFilterDataSource.save { current ->
                         val nextTypes = current.appTypes.toMutableSet().apply {
-                            remove(AppType.User)
-                            remove(AppType.System)
-                            when (event.scopeFilter) {
-                                AppScopeFilter.USER -> add(AppType.User)
-                                AppScopeFilter.SYSTEM -> add(AppType.System)
-                                AppScopeFilter.ALL -> Unit
+                            when (event.appType) {
+                                AppType.User -> {
+                                    remove(AppType.System)
+                                    add(AppType.User)
+                                }
+
+                                AppType.System -> {
+                                    remove(AppType.User)
+                                    add(AppType.System)
+                                }
+
+                                else -> {
+                                    if (event.appType in this) {
+                                        remove(event.appType)
+                                    } else {
+                                        add(event.appType)
+                                    }
+                                }
                             }
                         }
                         current.copy(appTypes = nextTypes)
@@ -155,25 +131,18 @@ public fun AppsPresenter(
                 }
             }
 
-            AppsUiEvent.ToggleOnlyLaunchable -> {
-                coroutineScope.launch {
+            AppsUiEvent.ClearScopeFilter -> {
+                launch {
                     appFilterDataSource.save { current ->
-                        val nextTypes = current.appTypes.toMutableSet().apply {
-                            if (AppType.HasActivities in this) {
-                                remove(AppType.HasActivities)
-                            } else {
-                                add(AppType.HasActivities)
-                            }
-                        }
-                        current.copy(appTypes = nextTypes)
+                        current.copy(
+                            appTypes = current.appTypes - AppType.User - AppType.System,
+                        )
                     }
                 }
             }
-
-            AppsUiEvent.ToggleOnlyNoDexopt -> onlyNoDexopt = !onlyNoDexopt
 
             is AppsUiEvent.SortBySelected -> {
-                coroutineScope.launch {
+                launch {
                     appFilterDataSource.save { current ->
                         if (current.sortBy == event.sortBy) {
                             current.copy(sortOrder = !current.sortOrder)
@@ -192,7 +161,7 @@ public fun AppsPresenter(
             }
 
             AppsUiEvent.ToggleSortOrder -> {
-                coroutineScope.launch {
+                launch {
                     appFilterDataSource.save { current ->
                         current.copy(sortOrder = !current.sortOrder)
                     }
@@ -203,21 +172,23 @@ public fun AppsPresenter(
                 if (initialization !is InitializedApps.Init.Success) {
                     initializedApps(forceRefresh = true)
                 } else if (!isRefreshing) {
-                    coroutineScope.launch {
+                    launch {
                         val result = updateApps(
                             UpdateApps.Params(isUserInitiated = true),
                         )
-                        refreshFailed = result.isFailure
                         if (result.isSuccess) {
                             refreshRequest++
+                        } else {
+                            messages.add(
+                                UiMessage.Error(
+                                    message = refreshFailedMessage,
+                                    error = result.exceptionOrNull(),
+                                ),
+                            )
                         }
                     }
                 }
             }
-
-            AppsUiEvent.RefreshErrorShown -> refreshFailed = false
-
-            AppsUiEvent.TaskStartErrorShown -> taskStartError = null
 
             is AppsUiEvent.ShowMessage -> {
                 messages.add(event.message)
@@ -237,7 +208,7 @@ public fun AppsPresenter(
 
             is AppsUiEvent.StartTask -> {
                 selectedAppForConfig = null
-                coroutineScope.launch {
+                launch {
                     logI("Initiating task for ${event.app.packageName} (taskId=${event.config.task.id}, uid=${event.app.uid})")
                     val result = coordinator.startTask(
                         packageName = event.app.packageName,
@@ -262,11 +233,34 @@ public fun AppsPresenter(
                     } else {
                         val exception = result.exceptionOrNull()
                         logE("Failed to start task for ${event.app.packageName}", exception)
-                        taskStartError = exception?.message?.ifBlank { null }
+                        val detail = exception?.message?.ifBlank { null }
                             ?: exception?.javaClass?.simpleName.orEmpty()
+                        val errorMessage = if (detail.isNotBlank()) {
+                            "$taskStartFailedPrefix: $detail"
+                        } else {
+                            taskStartFailedPrefix
+                        }
+                        messages.add(
+                            UiMessage.Error(
+                                message = errorMessage,
+                                error = exception,
+                            ),
+                        )
                     }
                 }
             }
         }
     }
+
+    return AppsUiState(
+        initialization = initialization,
+        apps = apps,
+        query = query,
+        appFilter = appFilter,
+        noDexoptPackages = noDexoptPackages,
+        isRefreshing = isRefreshing,
+        selectedAppForConfig = selectedAppForConfig,
+        messages = messages.toList(),
+        eventSink = wrapEventSink(eventSink),
+    )
 }

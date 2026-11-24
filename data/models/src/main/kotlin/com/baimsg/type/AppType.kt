@@ -6,5 +6,5 @@ package com.baimsg.type
  * 应用类型
  **/
 public enum class AppType {
-    System, User, Freeze, Kotlin, Compose, SplitsApk, Xposed, Pwa, Install, Uninstall, HasActivities,
+    System, User, Freeze, Kotlin, Compose, SplitsApk, Xposed, Pwa, Install, Uninstall, HasActivities, NoDexopt,
 }

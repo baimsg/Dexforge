@@ -97,6 +97,7 @@ public class ObserverApps(
         val sortBy: SortBy = SortBy.DateAdded,
         val sortOrder: SortOrder = SortOrder.Descending,
         val appTypes: Set<AppType> = setOf(),
+        val noDexoptPackages: Set<String> = setOf(),
     ) {
         public fun meet(app: AppInfo): Boolean {
             val matchesQuery = if (query.isNotEmpty()) {
@@ -122,6 +123,7 @@ public class ObserverApps(
                     AppType.Install -> app.isInstalled
                     AppType.Uninstall -> !app.isInstalled
                     AppType.HasActivities -> app.hasActivities
+                    AppType.NoDexopt -> app.packageName in noDexoptPackages
                     else -> false
                 }
             }

@@ -45,7 +45,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,7 +53,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -63,6 +61,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.baimsg.domain.interactors.InitializedApps
+import com.baimsg.model.apps.AppFilter
+import com.baimsg.type.AppType
 import com.baimsg.type.SortBy
 import com.baimsg.type.SortOrder
 import com.baimsg.ui.UiMessage
@@ -89,7 +89,7 @@ import dev.zacsweers.metro.AppScope
 @OptIn(ExperimentalMaterial3Api::class)
 @CircuitInject(AppsScreen::class, AppScope::class)
 @Composable
-public fun AppsUi(
+internal fun AppsUi(
     state: AppsUiState,
     modifier: Modifier = Modifier,
 ) {
@@ -99,33 +99,7 @@ public fun AppsUi(
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
 
     var searchActive by rememberSaveable { mutableStateOf(state.query.isNotEmpty()) }
-
-    val refreshFailedMessage = AppsStrings.RefreshFailed.asString()
-    val taskStartFailedPrefix = AppsStrings.TaskStartFailed.asString()
     val packageCopiedTemplate = AppsStrings.PackageCopied.asString("%s")
-
-    if (state.refreshFailed) {
-        LaunchedEffect(state.refreshFailed) {
-            state.eventSink(
-                AppsUiEvent.ShowMessage(UiMessage.Error(message = refreshFailedMessage)),
-            )
-            state.eventSink(AppsUiEvent.RefreshErrorShown)
-        }
-    }
-
-    state.taskStartError?.let { errorMessage ->
-        LaunchedEffect(errorMessage) {
-            val message = if (errorMessage.isNotBlank()) {
-                "$taskStartFailedPrefix: $errorMessage"
-            } else {
-                taskStartFailedPrefix
-            }
-            state.eventSink(
-                AppsUiEvent.ShowMessage(UiMessage.Error(message = message)),
-            )
-            state.eventSink(AppsUiEvent.TaskStartErrorShown)
-        }
-    }
 
     val copyPackageAndNotify: (String) -> Unit = { pkg ->
         copyPackageToClipboard(context, pkg)
@@ -135,14 +109,6 @@ public fun AppsUi(
         )
     }
 
-    // 统一使用项目自有的 Sonner 风格 UiMessageToaster
-    UiMessageToaster(
-        messages = state.messages,
-        darkTheme = isSystemInDarkTheme(),
-        onRemoveMessage = { id ->
-            state.eventSink(AppsUiEvent.RemoveMessage(id))
-        },
-    )
 
     Scaffold(
         modifier = modifier
@@ -228,17 +194,12 @@ public fun AppsUi(
                 title = {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         AppsSortAndFilterBar(
-                            sortBy = state.sortBy,
-                            sortOrder = state.sortOrder,
-                            scopeFilter = state.scopeFilter,
-                            onlyLaunchable = state.onlyLaunchable,
-                            onlyNoDexopt = state.onlyNoDexopt,
+                            appFilter = state.appFilter,
                             noDexoptCount = state.noDexoptPackages.size,
                             onSelectSortBy = { state.eventSink(AppsUiEvent.SortBySelected(it)) },
                             onToggleSortOrder = { state.eventSink(AppsUiEvent.ToggleSortOrder) },
-                            onSelectScope = { state.eventSink(AppsUiEvent.ScopeFilterChanged(it)) },
-                            onToggleLaunchable = { state.eventSink(AppsUiEvent.ToggleOnlyLaunchable) },
-                            onToggleNoDexopt = { state.eventSink(AppsUiEvent.ToggleOnlyNoDexopt) },
+                            onToggleAppType = { state.eventSink(AppsUiEvent.ToggleAppType(it)) },
+                            onClearScopeFilter = { state.eventSink(AppsUiEvent.ClearScopeFilter) },
                         )
 
                         val currentInitialization = state.initialization
@@ -259,6 +220,9 @@ public fun AppsUi(
         },
     ) { contentPadding ->
         val currentInitialization = state.initialization
+        val hasExtraFilter = AppType.HasActivities in state.appFilter.appTypes ||
+            AppType.NoDexopt in state.appFilter.appTypes
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -277,8 +241,7 @@ public fun AppsUi(
                     AppsErrorState(onRefresh = { state.eventSink(AppsUiEvent.Refresh) })
                 }
 
-                state.apps.isEmpty() &&
-                    (state.query.isNotBlank() || state.onlyLaunchable || state.onlyNoDexopt) -> {
+                state.apps.isEmpty() && (state.query.isNotBlank() || hasExtraFilter) -> {
                     AppsEmptyState(message = AppsStrings.NoSearchResults.asString())
                 }
 
@@ -360,6 +323,16 @@ public fun AppsUi(
                 },
             )
         }
+
+        // 统一使用项目自有的 Sonner 风格 UiMessageToaster
+        UiMessageToaster(
+            messages = state.messages,
+            darkTheme = isSystemInDarkTheme(),
+            onRemoveMessage = { id ->
+                state.eventSink(AppsUiEvent.RemoveMessage(id))
+            },
+        )
+
     }
 }
 
@@ -368,19 +341,18 @@ public fun AppsUi(
  */
 @Composable
 private fun AppsSortAndFilterBar(
-    sortBy: SortBy,
-    sortOrder: SortOrder,
-    scopeFilter: AppScopeFilter,
-    onlyLaunchable: Boolean,
-    onlyNoDexopt: Boolean,
+    appFilter: AppFilter,
     noDexoptCount: Int,
     onSelectSortBy: (SortBy) -> Unit,
     onToggleSortOrder: () -> Unit,
-    onSelectScope: (AppScopeFilter) -> Unit,
-    onToggleLaunchable: () -> Unit,
-    onToggleNoDexopt: () -> Unit,
+    onToggleAppType: (AppType) -> Unit,
+    onClearScopeFilter: () -> Unit,
 ) {
     var sortMenuExpanded by remember { mutableStateOf(false) }
+
+    val sortBy = appFilter.sortBy
+    val sortOrder = appFilter.sortOrder
+    val appTypes = appFilter.appTypes
 
     val sortLabel = when (sortBy) {
         SortBy.DateAdded -> AppsStrings.SortByDateAdded.asString()
@@ -479,20 +451,24 @@ private fun AppsSortAndFilterBar(
         )
 
         // 2. 应用来源分类胶囊组（用户应用 / 系统应用 / 全部）
+        val isUserOnly = AppType.User in appTypes
+        val isSystemOnly = AppType.System in appTypes
+        val isAllScope = !isUserOnly && !isSystemOnly
+
         CompactFilterPill(
             label = AppsStrings.FilterUser.asString(),
-            selected = scopeFilter == AppScopeFilter.USER,
-            onClick = { onSelectScope(AppScopeFilter.USER) },
+            selected = isUserOnly,
+            onClick = { onToggleAppType(AppType.User) },
         )
         CompactFilterPill(
             label = AppsStrings.FilterSystem.asString(),
-            selected = scopeFilter == AppScopeFilter.SYSTEM,
-            onClick = { onSelectScope(AppScopeFilter.SYSTEM) },
+            selected = isSystemOnly,
+            onClick = { onToggleAppType(AppType.System) },
         )
         CompactFilterPill(
             label = AppsStrings.FilterAll.asString(),
-            selected = scopeFilter == AppScopeFilter.ALL,
-            onClick = { onSelectScope(AppScopeFilter.ALL) },
+            selected = isAllScope,
+            onClick = onClearScopeFilter,
         )
 
         VerticalDivider(
@@ -505,8 +481,8 @@ private fun AppsSortAndFilterBar(
         // 3. 附加特征过滤胶囊（可启动 / 已免编译）
         CompactFilterPill(
             label = AppsStrings.FilterLaunchable.asString(),
-            selected = onlyLaunchable,
-            onClick = onToggleLaunchable,
+            selected = AppType.HasActivities in appTypes,
+            onClick = { onToggleAppType(AppType.HasActivities) },
         )
 
         CompactFilterPill(
@@ -515,9 +491,9 @@ private fun AppsSortAndFilterBar(
             } else {
                 AppsStrings.FilterNoDexopt.asString()
             },
-            selected = onlyNoDexopt,
+            selected = AppType.NoDexopt in appTypes,
             leadingIcon = BmIcons.Shield,
-            onClick = onToggleNoDexopt,
+            onClick = { onToggleAppType(AppType.NoDexopt) },
         )
     }
 }
