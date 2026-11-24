@@ -11,8 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.paging.compose.LazyPagingItems
-import com.baimsg.ui.layout.animateMainContentPaddingValues
-import com.baimsg.ui.layout.plus
+import com.baimsg.ui.ktx.layout.plus
 import com.baimsg.ui.theme.DexforgeTheme
 
 public sealed class LazyPagingColumn {
@@ -44,8 +43,8 @@ public fun <T : Any> LazyPagingColumn(
     contentType: (index: Int) -> Any? = { type },
     itemContent: @Composable (LazyGridItemScope.(index: Int, item: T) -> Unit),
 ) {
-    val padding = if (autoPadding) {
-        animateMainContentPaddingValues(type == LazyPagingColumn.List).value
+    val padding = if (autoPadding && type !is LazyPagingColumn.List) {
+        PaddingValues(DexforgeTheme.dimension.margin)
     } else {
         PaddingValues()
     }

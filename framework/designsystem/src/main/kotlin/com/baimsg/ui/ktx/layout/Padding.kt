@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -17,9 +18,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.dp
-import com.baimsg.ui.compositionlocal.LocalCanonicalScaffoldBound
 import com.baimsg.ui.theme.DexforgeTheme
-import kotlin.jvm.JvmInline
 import kotlin.math.max
 
 /**
@@ -97,6 +96,54 @@ public fun PaddingValues.copyWhenZero(
 }
 
 /**
+ * 将两个 [PaddingValues] 相加
+ */
+public operator fun PaddingValues.plus(other: PaddingValues): PaddingValues =
+    CombinedPaddingValues(this, other, add = true)
+
+/**
+ * 从当前 [PaddingValues] 中减去另一个 [PaddingValues]
+ */
+public operator fun PaddingValues.minus(other: PaddingValues): PaddingValues =
+    CombinedPaddingValues(this, other, add = false)
+
+@Immutable
+private data class CombinedPaddingValues(
+    val value1: PaddingValues,
+    val value2: PaddingValues,
+    val add: Boolean,
+) : PaddingValues {
+
+    override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp =
+        combine(
+            value1.calculateLeftPadding(layoutDirection),
+            value2.calculateLeftPadding(layoutDirection),
+        )
+
+    override fun calculateTopPadding(): Dp =
+        combine(value1.calculateTopPadding(), value2.calculateTopPadding())
+
+    override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp =
+        combine(
+            value1.calculateRightPadding(layoutDirection),
+            value2.calculateRightPadding(layoutDirection),
+        )
+
+    override fun calculateBottomPadding(): Dp =
+        combine(value1.calculateBottomPadding(), value2.calculateBottomPadding())
+
+    @Suppress("NOTHING_TO_INLINE")
+    private inline fun combine(v1: Dp, v2: Dp): Dp {
+        return if (add) v1 + v2 else v1 - v2
+    }
+
+    override fun toString(): String {
+        val op = if (add) "+" else "-"
+        return "($value1 $op $value2)"
+    }
+}
+
+/**
  * 将 [PaddingValues] 转换为 [WindowInsets]
  *
  * @param layoutDirection 布局方向
@@ -118,29 +165,6 @@ public fun PaddingValues.copy(
     end: Dp = calculateEndPadding(layoutDirection),
     bottom: Dp = calculateBottomPadding(),
 ): PaddingValues = PaddingValues(start = start, top = top, end = end, bottom = bottom)
-
-
-@Composable
-public fun animateMainContentPaddingValues(
-    ignore: Boolean = false,
-    layoutDirection: LayoutDirection = LocalLayoutDirection.current,
-    animationSpec: AnimationSpec<PaddingValues> = paddingValuesDefaultSpring,
-    finishedListener: ((PaddingValues) -> Unit)? = null,
-): State<PaddingValues> {
-    val bound = LocalCanonicalScaffoldBound.current
-    return animateValueAsState(
-        targetValue = PaddingValues(
-            start = if (ignore || !bound.start) 0.dp else DexforgeTheme.dimension.margin,
-            top = if (ignore || !bound.top) 0.dp else DexforgeTheme.dimension.margin,
-            end = if (ignore || !bound.end) 0.dp else DexforgeTheme.dimension.margin,
-            bottom = if (ignore || !bound.bottom) 0.dp else DexforgeTheme.dimension.margin,
-        ),
-        typeConverter = paddingValuesToVector(layoutDirection),
-        animationSpec = animationSpec,
-        label = "PaddingValuesAnimation",
-        finishedListener = finishedListener,
-    )
-}
 
 @Composable
 public fun animatePaddingValues(
