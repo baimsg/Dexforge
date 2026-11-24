@@ -61,6 +61,7 @@ import androidx.compose.material.icons.rounded.Grid3x3
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Upcoming
@@ -77,6 +78,7 @@ public object BmIcons {
 
 
     public val Add: ImageVector = Icons.Rounded.Add
+    public val PlayArrow: ImageVector = Icons.Rounded.PlayArrow
     public val Shield: ImageVector = Icons.Outlined.Shield
     public val Dns: ImageVector = Icons.Outlined.Dns
     public val ContentCopy: ImageVector = Icons.Outlined.ContentCopy
@@ -91,10 +93,12 @@ public object BmIcons {
     public val Settings: ImageVector = Icons.Default.Settings
     public val Check: ImageVector = Icons.Rounded.Check
     public val FilterAlt: ImageVector = Icons.Rounded.FilterAlt
+    public val SortByAlpha: ImageVector = Icons.Outlined.SortByAlpha
     public val Clear: ImageVector = Icons.Rounded.Clear
     public val Search: ImageVector = Icons.Rounded.Search
     public val ElectricalServices: ImageVector = Icons.Rounded.ElectricalServices
     public val ArrowUpward: ImageVector = Icons.Outlined.ArrowUpward
+    public val ArrowDownward: ImageVector = Icons.Outlined.ArrowDownward
     public val CloseFullscreen: ImageVector = Icons.Outlined.CloseFullscreen
     public val BatterySaver: ImageVector = Icons.Default.BatterySaver
 

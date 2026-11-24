@@ -4,6 +4,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -13,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
@@ -34,7 +37,7 @@ public fun HighlightText(
     text: String,
     modifier: Modifier = Modifier,
     highlightWord: String = "",
-    style: TextStyle = TextStyle.Default,
+    style: TextStyle = LocalTextStyle.current,
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
     overflow: TextOverflow = TextOverflow.Clip,
     softWrap: Boolean = true,
@@ -44,6 +47,7 @@ public fun HighlightText(
     highlightWordColor: Color = DexforgeTheme.colorScheme.onPrimary,
     highlightBackgroundColor: Color = DexforgeTheme.colorScheme.primary,
 ) {
+    val defaultTextColor = style.color.takeOrElse { LocalContentColor.current }
     val annotatedString = remember(
         text,
         highlightWordColor,
@@ -54,20 +58,20 @@ public fun HighlightText(
             text = text,
             highlightWord = highlightWord,
             highlightWordColor = highlightWordColor,
-            highlightBackgroundColor = highlightBackgroundColor
+            highlightBackgroundColor = highlightBackgroundColor,
         )
     }
 
     BasicText(
         text = annotatedString,
         modifier = modifier,
-        style = style,
+        style = style.copy(color = defaultTextColor),
         onTextLayout = onTextLayout,
         overflow = overflow,
         softWrap = softWrap,
         maxLines = maxLines,
         minLines = minLines,
-        color = color
+        color = color,
     )
 }
 

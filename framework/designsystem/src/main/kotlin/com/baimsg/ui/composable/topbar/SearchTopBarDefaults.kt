@@ -33,7 +33,7 @@ public object SearchTopBarDefaults {
         titleContentColor = DexforgeTheme.colorScheme.onSurface,
         actionIconContentColor = DexforgeTheme.colorScheme.onSurface,
         searchTextFieldContainerColor = DexforgeTheme.colorScheme.secondaryContainer,
-        searchTextContentColor = DexforgeTheme.colorScheme.onSecondary,
+        searchTextContentColor = DexforgeTheme.colorScheme.onSecondaryContainer,
     )
 
 }
