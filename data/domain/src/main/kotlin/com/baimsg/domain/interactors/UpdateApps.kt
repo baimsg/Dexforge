@@ -28,39 +28,37 @@ import kotlinx.coroutines.withContext
 @SingleIn(AppScope::class)
 public class UpdateApps(
     private val appDataRepository: AppDataRepository,
-    private val dispatchers: AppCoroutineDispatchers
+    private val dispatchers: AppCoroutineDispatchers,
 ) : Interactor<UpdateApps.Params, Unit>() {
 
     private val mutex = Mutex()
 
     override suspend fun doWork(params: Params): Unit = withContext(dispatchers.io) {
         mutex.withLock {
-            if (params.isUserInitiated) {
-                if (params.packages.isEmpty()) {
-                    syncApps()
-                } else {
-                    val userList = Users.getAllUsers()
-                    val targetUsers = if (userList.isEmpty()) listOf(0) else userList.map { it.id }
-                    targetUsers.forEach { userId ->
-                        // TODO:  待实现多用户
-                        if (userId != 0) return@forEach
+            if (params.packages.isEmpty()) {
+                syncApps()
+            } else {
+                val userList = Users.getAllUsers()
+                val targetUsers = if (userList.isEmpty()) listOf(0) else userList.map { it.id }
+                targetUsers.map { userId ->
+                    // TODO: 待实现多用户
+                    if (userId != 0) return@map
 
-                        params.packages.map { packageName ->
-                            PackageManagerCompat.getPackageInfo(
-                                packageName = packageName,
-                                flags = PackageManagerCompat.DEFAULT_FLAG,
-                                userId = 0
-                            )
-                        }.forEachIndexed { index, packageInfo ->
-                            PackInfoCache[packageInfo.packageName] = packageInfo
-                            val old =
-                                appDataRepository.getApp(packageName = packageInfo.packageName)
-                                    .firstOrNull()
-                            if (old == null || !isLatest(old, packageInfo)) {
-                                val app = packageInfo.asApp()
-                                appDataRepository.insertApp(app)
-                                logD("Update appEntity  index = $index app = $app")
-                            }
+                    params.packages.map { packageName ->
+                        PackageManagerCompat.getPackageInfo(
+                            packageName = packageName,
+                            flags = PackageManagerCompat.DEFAULT_FLAG,
+                            userId = 0,
+                        )
+                    }.forEachIndexed { index, packageInfo ->
+                        PackInfoCache[packageInfo.packageName] = packageInfo
+                        val old =
+                            appDataRepository.getApp(packageName = packageInfo.packageName)
+                                .firstOrNull()
+                        if (old == null || !isLatest(old, packageInfo)) {
+                            val app = packageInfo.asApp()
+                            appDataRepository.insertApp(app)
+                            logD("Update appEntity index = $index app = $app")
                         }
                     }
                 }
@@ -69,7 +67,7 @@ public class UpdateApps(
     }
 
     private suspend fun syncApps() {
-        //本地App
+        // 本地已缓存的 App
         val oldApps = buildMap {
             appDataRepository.getAllApp(loadSettings = false).firstOrNull()?.forEach { appInfo ->
                 put(appInfo.packageName, appInfo)
@@ -80,37 +78,38 @@ public class UpdateApps(
         var new = 0
         var modify = 0
 
-        val users = Users.getAllUsers().ifEmpty {
-            listOf(com.baimsg.android.users.UserInfo(userHandle = Users.getUserHandle(0) ?: return, id = 0, name = "Owner"))
-        }
+        val userIds = Users.getAllUsers().map { it.id }.ifEmpty { listOf(0) }
 
-        users.forEach userIds@{ info ->
-            // TODO:  待实现多用户
-            if (info.id != 0) return@userIds
+        userIds.forEach userIds@{ userId ->
+            // TODO: 待实现多用户
+            if (userId != 0) return@userIds
             val packageInfoMap: Map<String, PackageInfo> = buildMap {
                 try {
-                    PackageManagerCompat.getInstalledPackages(userId = 0).forEach { packageInfo ->
+                    PackageManagerCompat.getInstalledPackages(userId = userId).forEach { packageInfo ->
                         put(packageInfo.packageName, packageInfo)
                     }
                 } catch (e: Exception) {
-                    logE("Could not retrieve package info list for user 0", e)
+                    logE("Could not retrieve package info list for user $userId", e)
                     return@userIds
                 }
+            }
+
+            if (packageInfoMap.isEmpty()) {
+                return@userIds
             }
 
             oldApps.forEach { (packageName, appInfo) ->
                 if (!packageInfoMap.containsKey(packageName)) {
                     appDataRepository.deleteApp(packageName)
                     delete++
-                    logD("Delete appEntity  index = $delete app = $appInfo")
+                    logD("Delete appEntity index = $delete app = $appInfo")
                 }
             }
 
-            packageInfoMap.forEach packages@{ (packageName, packageInfo) ->
+            packageInfoMap.forEach { (packageName, packageInfo) ->
                 PackInfoCache[packageName] = packageInfo
                 val oldApp = oldApps[packageName]
                 if (oldApp != null) {
-                    // There's already existing app
                     if (!isLatest(oldApp, packageInfo)) {
                         val app = packageInfo.asApp()
                         appDataRepository.insertApp(app)
@@ -118,14 +117,12 @@ public class UpdateApps(
                         logD("Modify appEntity index = $modify app = $oldApp update to app = $app")
                     }
                 } else {
-                    // New app
                     val app = packageInfo.asApp()
                     appDataRepository.insertApp(app)
                     new++
                     logD("New appEntity app = $app")
                 }
             }
-
         }
     }
 
@@ -136,15 +133,15 @@ public class UpdateApps(
      */
     private fun isLatest(currentApp: AppInfo, installedPackageInfo: PackageInfo): Boolean {
         return if (!currentApp.isInstalled) {
-            // 该应用程序未提前安装
             false
-        } else (currentApp.lastUpdatedTime.toEpochMilliseconds() == installedPackageInfo.lastUpdateTime && currentApp.flags == installedPackageInfo.applicationInfo?.flags)
-        // 应用程序已安装
+        } else {
+            currentApp.lastUpdatedTime.toEpochMilliseconds() == installedPackageInfo.lastUpdateTime &&
+                currentApp.flags == installedPackageInfo.applicationInfo?.flags
+        }
     }
 
     public data class Params(
         override val isUserInitiated: Boolean,
-        val packages: List<String> = listOf()
+        val packages: List<String> = listOf(),
     ) : UserInitiatedParams
-
 }

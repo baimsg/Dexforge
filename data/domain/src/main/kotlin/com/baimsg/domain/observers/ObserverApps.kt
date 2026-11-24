@@ -65,24 +65,29 @@ public class ObserverApps(
         appsSortBy: SortBy,
     ): List<AppInfo> {
         val isDescending = sortOrder == SortOrder.Descending
-        val comparator = compareBy<AppInfo> { it.isInstalled }
+        val comparator = compareBy<AppInfo> { !it.isInstalled }
 
-        return sortedWith(if (isDescending) comparator.thenByDescending {
-            when (appsSortBy) {
-                SortBy.Name -> it.packageLabel
-                SortBy.PackageName -> it.packageName
-                SortBy.TargetSdk -> it.targetSdkVersion
-                SortBy.DateAdded -> it.lastUpdatedTime
-            }
-        }
-        else comparator.thenBy {
-            when (appsSortBy) {
-                SortBy.Name -> it.packageLabel
-                SortBy.PackageName -> it.packageName
-                SortBy.TargetSdk -> it.targetSdkVersion
-                SortBy.DateAdded -> it.lastUpdatedTime
-            }
-        })
+        return sortedWith(
+            if (isDescending) {
+                comparator.thenByDescending {
+                    when (appsSortBy) {
+                        SortBy.Name -> it.packageLabel.ifBlank { it.packageName }.lowercase()
+                        SortBy.PackageName -> it.packageName.lowercase()
+                        SortBy.TargetSdk -> it.targetSdkVersion
+                        SortBy.DateAdded -> it.lastUpdatedTime
+                    }
+                }
+            } else {
+                comparator.thenBy {
+                    when (appsSortBy) {
+                        SortBy.Name -> it.packageLabel.ifBlank { it.packageName }.lowercase()
+                        SortBy.PackageName -> it.packageName.lowercase()
+                        SortBy.TargetSdk -> it.targetSdkVersion
+                        SortBy.DateAdded -> it.lastUpdatedTime
+                    }
+                }
+            },
+        )
     }
 
     public data class Params(val send: Long, val loadSettings: Boolean, val filter: Filter)
@@ -94,38 +99,32 @@ public class ObserverApps(
         val appTypes: Set<AppType> = setOf(),
     ) {
         public fun meet(app: AppInfo): Boolean {
-            val bool = query.isEmpty() || app.packageName.contains(query, true) || app.packageLabel.contains(query, true)
-
-            if (appTypes.isEmpty()) {
-                return bool
+            val matchesQuery = if (query.isNotEmpty()) {
+                app.packageName.contains(query, ignoreCase = true) ||
+                    app.packageLabel.contains(query, ignoreCase = true) ||
+                    app.uid.toString().contains(query)
+            } else {
+                true
             }
 
-            return appTypes.map {
-                when (it) {
-                    AppType.System -> {
-                        app.isSystemApp()
-                    }
+            if (!matchesQuery) {
+                return false
+            }
 
-                    AppType.User -> {
-                        !app.isSystemApp()
-                    }
+            if (appTypes.isEmpty()) {
+                return true
+            }
 
-
-                    AppType.Install -> {
-                        app.isInstalled
-                    }
-
-                    AppType.Uninstall -> {
-                        !app.isInstalled
-                    }
-
-                    AppType.HasActivities -> {
-                        app.hasActivities
-                    }
-
+            return appTypes.all { type ->
+                when (type) {
+                    AppType.System -> app.isSystemApp()
+                    AppType.User -> !app.isSystemApp()
+                    AppType.Install -> app.isInstalled
+                    AppType.Uninstall -> !app.isInstalled
+                    AppType.HasActivities -> app.hasActivities
                     else -> false
                 }
-            }.all { it } && bool
+            }
         }
     }
 }

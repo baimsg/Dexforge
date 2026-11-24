@@ -35,6 +35,7 @@ import kotlinx.coroutines.launch
 public class InitializedApps(
     private val appDataRepository: AppDataRepository,
     private val preferencesDataStore: UserDataSource,
+    private val updateApps: UpdateApps,
     dispatchers: AppCoroutineDispatchers,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.io)
@@ -43,8 +44,22 @@ public class InitializedApps(
 
     private var initJob: Job? = null
 
-    public operator fun invoke(params: Unit = Unit) {
-        if (initJob?.isActive == true || _flow.value is Init.Success) {
+    /**
+     * 启动应用列表初始化或增量更新：
+     * - 若首次启动尚未建档（或本地数据库为空），走全量扫描建档并实时推送 [Init.Initializing] 进度；
+     * - 若已完成过首次建档，立即置为 [Init.Success] 秒开本地缓存列表，并在后台自动触发一次 [UpdateApps] 增量同步；
+     * - 当 [forceRefresh] 为 true 时，若已初始化则触发 [UpdateApps] 增量更新，若未初始化则重新尝试全量建档。
+     */
+    public operator fun invoke(forceRefresh: Boolean = false) {
+        if (initJob?.isActive == true) {
+            return
+        }
+        if (_flow.value is Init.Success) {
+            if (forceRefresh) {
+                scope.launch {
+                    updateApps(UpdateApps.Params(isUserInitiated = true))
+                }
+            }
             return
         }
         initJob = scope.launch {
@@ -55,6 +70,8 @@ public class InitializedApps(
 
                 if (isInitialized && hasAppsInDb) {
                     _flow.value = Init.Success
+                    // 已完成首次建档：首屏秒开缓存列表的同时，后台自动执行一次增量更新同步应用变更
+                    updateApps(UpdateApps.Params(isUserInitiated = false))
                     return@launch
                 }
 
