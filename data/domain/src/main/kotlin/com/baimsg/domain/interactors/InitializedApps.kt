@@ -13,82 +13,93 @@ import com.baimsg.data.apps.AppDataRepository
 import com.baimsg.data.apps.PackInfoCache
 import com.baimsg.data.apps.asApp
 import com.baimsg.data.user.UserDataSource
-import com.baimsg.domain.SubjectInteractor
+import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.distinctUntilChanged
+import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.launch
 
 /**
  * Create by Baimsg on 2025/2/26
  *
  */
 @Inject
+@SingleIn(AppScope::class)
 public class InitializedApps(
     private val appDataRepository: AppDataRepository,
     private val preferencesDataStore: UserDataSource,
-    private val dispatchers: AppCoroutineDispatchers
-) : SubjectInteractor<Unit, InitializedApps.Init>() {
+    dispatchers: AppCoroutineDispatchers,
+) {
+    private val scope = CoroutineScope(SupervisorJob() + dispatchers.io)
+    private val _flow = MutableStateFlow<Init>(Init.Uninitialized)
+    public val flow: StateFlow<Init> = _flow.asStateFlow()
 
-    override fun createObservable(params: Unit): Flow<Init> = flow {
-        emit(Init.Uninitialized)
-        val isInitialized = preferencesDataStore.initializedApps.get().isTrue()
-        val hasAppsInDb = if (isInitialized) {
-            appDataRepository.getAllApp(loadSettings = false).firstOrNull()?.isNotEmpty() == true
-        } else false
+    private var initJob: Job? = null
 
-        if (isInitialized && hasAppsInDb) {
-            emit(Init.Initializing(1f))
-        } else {
-            // 若设备已获得 Root 授权且特权服务尚未连接，尝试预连接特权隧道
-            if (RootAccess.isGranted() && !LocalServices.isAlive()) {
-                runCatching {
-                    LocalServices.bind(ContextUtils.getContext(), timeoutMs = 2500L)
+    public operator fun invoke(params: Unit = Unit) {
+        if (initJob?.isActive == true || _flow.value is Init.Success) {
+            return
+        }
+        initJob = scope.launch {
+            try {
+                val isInitialized = preferencesDataStore.initializedApps.get().isTrue()
+                val hasAppsInDb = isInitialized &&
+                    appDataRepository.getAllApp(loadSettings = false).firstOrNull()?.isNotEmpty() == true
+
+                if (isInitialized && hasAppsInDb) {
+                    _flow.value = Init.Success
+                    return@launch
                 }
-            }
 
-            val userIds = Users.getAllUsers().map { it.id }.ifEmpty { listOf(0) }
-            val allPackages = mutableListOf<PackageInfo>()
-            userIds.forEach userIds@{ userId ->
-                val packageInfoList: List<PackageInfo> = try {
-                    PackageManagerCompat.getInstalledPackages(userId = userId)
-                } catch (e: Exception) {
-                    logE("Could not retrieve package info list for user $userId", e)
-                    return@userIds
+                _flow.value = Init.Uninitialized
+                // 若设备已获得 Root 授权且特权服务尚未连接，尝试预连接特权隧道
+                if (RootAccess.isGranted() && !LocalServices.isAlive()) {
+                    runCatching {
+                        LocalServices.bind(ContextUtils.getContext(), timeoutMs = 2500L)
+                    }
                 }
-                allPackages.addAll(packageInfoList)
-            }
 
-            if (allPackages.isNotEmpty()) {
-                appDataRepository.deleteAllApp()
-                allPackages.forEachIndexed { index, packageInfo ->
-                    PackInfoCache[packageInfo.packageName] = packageInfo
-                    val app = packageInfo.asApp()
-                    emit(Init.Initializing((index + 1) / allPackages.size.toFloat()))
-                    appDataRepository.insertApp(app)
+                val userIds = Users.getAllUsers().map { it.id }.ifEmpty { listOf(0) }
+                val allPackages = mutableListOf<PackageInfo>()
+                userIds.forEach userIds@{ userId ->
+                    val packageInfoList: List<PackageInfo> = try {
+                        PackageManagerCompat.getInstalledPackages(userId = userId)
+                    } catch (e: Exception) {
+                        logE("Could not retrieve package info list for user $userId", e)
+                        return@userIds
+                    }
+                    allPackages.addAll(packageInfoList)
                 }
-                preferencesDataStore.initializedApps.set(value = true)
-            } else {
-                logE("No packages retrieved during initialization! Keeping initialized=false to allow retry.")
-                emit(Init.Error(IllegalStateException("No installed packages could be retrieved")))
+
+                if (allPackages.isNotEmpty()) {
+                    appDataRepository.deleteAllApp()
+                    allPackages.forEachIndexed { index, packageInfo ->
+                        PackInfoCache[packageInfo.packageName] = packageInfo
+                        val app = packageInfo.asApp()
+                        _flow.value = Init.Initializing((index + 1) / allPackages.size.toFloat())
+                        appDataRepository.insertApp(app)
+                    }
+                    preferencesDataStore.initializedApps.set(value = true)
+                    _flow.value = Init.Success
+                } else {
+                    logE("No packages retrieved during initialization! Keeping initialized=false to allow retry.")
+                    _flow.value = Init.Error(IllegalStateException("No installed packages could be retrieved"))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                logE("Could not initialize apps", t)
+                _flow.value = Init.Error(t)
             }
         }
     }
-        .onCompletion {
-            if (it == null) {
-                emit(Init.Success)
-            }
-        }
-        .catch {
-            logE("Could not initialize apps", it)
-            emit(Init.Error(it))
-        }
-        .distinctUntilChanged()
-        .flowOn(dispatchers.io)
 
 
     public sealed class Init {

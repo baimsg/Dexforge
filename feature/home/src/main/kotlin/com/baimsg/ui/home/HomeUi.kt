@@ -9,6 +9,8 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import com.baimsg.ui.home.strings.HomeStrings
 import com.baimsg.ui.routing.HomeScreen
@@ -22,6 +24,7 @@ public fun HomeUi(
     state: HomeUiState,
     modifier: Modifier = Modifier,
 ) {
+    val saveableStateHolder = rememberSaveableStateHolder()
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -54,12 +57,17 @@ public fun HomeUi(
                 .fillMaxSize()
                 .padding(bottom = contentPadding.calculateBottomPadding()),
         ) {
-            CircuitContent(
-                screen = state.selectedTab.screen,
-                onNavEvent = { navEvent ->
-                    state.eventSink(HomeUiEvent.ChildNav(navEvent))
-                },
-            )
+            key(state.selectedTab) {
+                saveableStateHolder.SaveableStateProvider(state.selectedTab) {
+                    CircuitContent(
+                        screen = state.selectedTab.screen,
+                        onNavEvent = { navEvent ->
+                            state.eventSink(HomeUiEvent.ChildNav(navEvent))
+                        },
+                        key = state.selectedTab,
+                    )
+                }
+            }
         }
     }
 }

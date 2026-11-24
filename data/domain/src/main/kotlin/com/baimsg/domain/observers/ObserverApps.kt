@@ -9,23 +9,39 @@ import com.baimsg.model.AppInfo
 import com.baimsg.type.AppType
 import com.baimsg.type.SortBy
 import com.baimsg.type.SortOrder
+import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.stateIn
 
 /**
  * Create by Baimsg on 2025/2/26
  *
  */
 @Inject
+@SingleIn(AppScope::class)
 public class ObserverApps(
     private val dispatchers: AppCoroutineDispatchers,
     private val appDataRepository: AppDataRepository,
 ) : SubjectInteractor<ObserverApps.Params, List<AppInfo>>() {
+
+    private val scope = CoroutineScope(SupervisorJob() + dispatchers.io)
+
+    public val stateFlow: StateFlow<List<AppInfo>> = flow.stateIn(
+        scope = scope,
+        started = SharingStarted.Lazily,
+        initialValue = emptyList(),
+    )
 
     override fun createObservable(params: Params): Flow<List<AppInfo>> = channelFlow {
         appDataRepository.getAllApp(loadSettings = params.loadSettings).collectLatest { allApps ->
@@ -78,11 +94,7 @@ public class ObserverApps(
         val appTypes: Set<AppType> = setOf(),
     ) {
         public fun meet(app: AppInfo): Boolean {
-            val bool = if (query.isNotEmpty()) {
-                app.packageName.contains(query, true) || app.packageLabel.contains(query, true)
-            } else {
-                true
-            }
+            val bool = query.isEmpty() || app.packageName.contains(query, true) || app.packageLabel.contains(query, true)
 
             if (appTypes.isEmpty()) {
                 return bool

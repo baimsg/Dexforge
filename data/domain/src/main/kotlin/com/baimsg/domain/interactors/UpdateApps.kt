@@ -12,7 +12,9 @@ import com.baimsg.data.apps.asApp
 import com.baimsg.domain.Interactor
 import com.baimsg.domain.UserInitiatedParams
 import com.baimsg.model.AppInfo
+import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -23,6 +25,7 @@ import kotlinx.coroutines.withContext
  *
  */
 @Inject
+@SingleIn(AppScope::class)
 public class UpdateApps(
     private val appDataRepository: AppDataRepository,
     private val dispatchers: AppCoroutineDispatchers
@@ -38,9 +41,9 @@ public class UpdateApps(
                 } else {
                     val userList = Users.getAllUsers()
                     val targetUsers = if (userList.isEmpty()) listOf(0) else userList.map { it.id }
-                    targetUsers.map { userId ->
+                    targetUsers.forEach { userId ->
                         // TODO:  待实现多用户
-                        if (userId != 0) return@map
+                        if (userId != 0) return@forEach
 
                         params.packages.map { packageName ->
                             PackageManagerCompat.getPackageInfo(

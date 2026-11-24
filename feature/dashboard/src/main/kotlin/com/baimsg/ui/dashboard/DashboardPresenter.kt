@@ -14,7 +14,6 @@ import com.baimsg.data.environment.EnvironmentRepository
 import com.baimsg.data.environment.PrivilegeRepository
 import com.baimsg.framework.mcp.server.McpServerController
 import com.baimsg.framework.mcp.service.McpForegroundService
-import com.baimsg.model.environment.DexforgeEnvironment
 import com.baimsg.type.environment.ArtifactVerifyStatus
 import com.baimsg.ui.routing.DashboardScreen
 import com.baimsg.ui.routing.SettingsScreen
@@ -38,7 +37,7 @@ internal fun DashboardPresenter(
 
     var isCheckingEnv by remember { mutableStateOf(false) }
     var rootGranted by remember { mutableStateOf(privilegeRepository.isRootGranted()) }
-    var environment by remember { mutableStateOf<DexforgeEnvironment?>(null) }
+    val environment by environmentRepository.environment.collectAsState()
     var message by remember { mutableStateOf<DashboardMessage?>(null) }
     var refreshTrigger by remember { mutableIntStateOf(0) }
 
@@ -48,6 +47,9 @@ internal fun DashboardPresenter(
     val mcpActiveClients by mcpController.activeClientCount.collectAsState()
 
     LaunchedEffect(refreshTrigger) {
+        if (environment != null && refreshTrigger == 0) {
+            return@LaunchedEffect
+        }
         isCheckingEnv = true
         try {
             // 首次进入时主动获取/复用 Root Shell，避免已授权设备冷启动第一帧因 CachedShell 尚未初始化而误报未授权
@@ -57,7 +59,7 @@ internal fun DashboardPresenter(
             }
             // 系统 release.json 与 ART SHA-256 校验无需 Root 即可直读；
             // 若已有 Root，则同时统计 no-dexopt 名单、注入配置及 installd 特权兜底校验。
-            environment = environmentRepository.probe(includeRootStats = rootGranted)
+            environmentRepository.probe(includeRootStats = rootGranted)
         } finally {
             isCheckingEnv = false
         }

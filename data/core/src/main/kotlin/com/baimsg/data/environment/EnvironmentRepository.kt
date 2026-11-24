@@ -14,6 +14,9 @@ import com.baimsg.type.environment.ArtifactVerifyStatus
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -35,6 +38,13 @@ public class EnvironmentRepository(
     private val json: Json = Json {
         ignoreUnknownKeys = true
     }
+
+    private val _environment = MutableStateFlow<DexforgeEnvironment?>(null)
+
+    /**
+     * 最近一次环境探测结果缓存流。
+     */
+    public val environment: StateFlow<DexforgeEnvironment?> = _environment.asStateFlow()
 
     /**
      * 探测系统发布清单、ART 与 installd 补丁 SHA-256、免编译策略与任务残留状态。
@@ -86,7 +96,9 @@ public class EnvironmentRepository(
                 noDexoptPackages = noDexoptPackages,
                 activeConfigsCount = activeConfigsCount,
                 totalTasksCount = totalTasksCount,
-            )
+            ).also {
+                _environment.value = it
+            }
         }
 
     /**

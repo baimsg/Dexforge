@@ -58,10 +58,8 @@ public fun AppsPresenter(
     var selectedAppForConfig by remember { mutableStateOf<AppInfo?>(null) }
     val coroutineScope = rememberCoroutineScope()
 
-    val apps by observerApps.flow.collectAsState(initial = emptyList())
-    val initialization by initializedApps.flow.collectAsState(
-        initial = InitializedApps.Init.Uninitialized,
-    )
+    val apps by observerApps.stateFlow.collectAsState()
+    val initialization by initializedApps.flow.collectAsState()
     val isRefreshing by updateApps.inProgress.collectAsState(initial = false)
 
     LaunchedEffect(Unit) {
