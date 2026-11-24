@@ -108,8 +108,7 @@ public object PackageManagerCompat {
                 MATCH_UNINSTALLED_PACKAGES or
                 MATCH_STATIC_SHARED_AND_SDK_LIBRARIES
 
-    @JvmField
-    public val ICON_FLAG: Int = MATCH_DISABLED_COMPONENTS
+    public const val ICON_FLAG: Int = PackageManager.MATCH_DISABLED_COMPONENTS or PackageManager.MATCH_UNINSTALLED_PACKAGES
 
     @IntDef(
         value = [

@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
+import coil3.compose.setSingletonImageLoaderFactory
 import com.baimsg.dexforge.app.AppGraph
 import com.baimsg.ui.theme.DexforgeTheme
 import com.slack.circuit.foundation.CircuitCompositionLocals
@@ -33,6 +34,7 @@ class MainActivity : ComponentActivity() {
             val initialScreen = appGraph.initialScreenResolver.resolve()
 
             setContent {
+                setSingletonImageLoaderFactory { appGraph.imageLoader }
 
                 val theme by appGraph.themeDataSource.collectAsState()
 

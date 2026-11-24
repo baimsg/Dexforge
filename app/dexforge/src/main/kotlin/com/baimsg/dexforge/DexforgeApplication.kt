@@ -3,6 +3,9 @@ package com.baimsg.dexforge
 import android.app.Application
 import android.content.Context
 import android.os.Build
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
 import com.baimsg.android.ipc.LocalServices
 import com.baimsg.android.root.RootAccess
 import com.baimsg.android.util.ContextUtils
@@ -17,7 +20,9 @@ import org.lsposed.hiddenapibypass.HiddenApiBypass
  * Create by Baimsg on 2026/7/28
  *
  */
-class DexforgeApplication : Application() {
+class DexforgeApplication : Application(), SingletonImageLoader.Factory {
+
+    override fun newImageLoader(context: PlatformContext): ImageLoader = appGraph.imageLoader
 
     override fun attachBaseContext(base: Context?) {
         super.attachBaseContext(base)

@@ -9,8 +9,10 @@ android {
 }
 
 dependencies {
+    implementation(fileTree(mapOf("dir" to "../../framework/imageloading/libs", "include" to listOf("*.jar", "*.aar"))))
     implementation(projects.framework.common)
     implementation(projects.framework.designsystem)
+    implementation(projects.framework.imageloading)
     implementation(projects.platform.system)
     implementation(projects.data.models)
     implementation(projects.data.datastore)
