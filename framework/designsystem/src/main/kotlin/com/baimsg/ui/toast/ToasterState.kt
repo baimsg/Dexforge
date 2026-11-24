@@ -298,6 +298,7 @@ internal data class StatefulToast(
     val toast: Toast,
     val state: VisibleState = VisibleState.Visible,
     val displayedTime: Duration = Duration.ZERO,
+    var hasEntered: Boolean = false,
 ) {
     val isVisible get() = state == VisibleState.Visible
     val isDismissing get() = state == VisibleState.Dismissing

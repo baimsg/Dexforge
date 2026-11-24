@@ -1,6 +1,9 @@
 package com.baimsg.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -11,6 +14,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.baimsg.ui.compositionlocal.LocalBottomNavigationBarsPadding
 import com.baimsg.ui.toast.ToastDismissPause
 import com.baimsg.ui.toast.Toaster
 import com.baimsg.ui.toast.listenMany
@@ -32,6 +36,11 @@ public fun UiMessageToaster(
     )
 
     val currentMessages by rememberUpdatedState(messages)
+
+    val density = LocalDensity.current
+    val bottomNavPadding = LocalBottomNavigationBarsPadding.current.calculateBottomPadding()
+    val systemBottomBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val toastBottomOffset = maxOf(bottomNavPadding, systemBottomBar) + 12.dp
 
     LaunchedEffect(toaster) {
         // 监听 State<List<UiMessage>> 的变化并映射到 toasts
@@ -66,7 +75,9 @@ public fun UiMessageToaster(
         actionSlot = {
 
         },
-        offset = IntOffset(x = 0, y = with(LocalDensity.current) { -(74.dp.roundToPx()) }),
-        dismissPause = ToastDismissPause.OnNotFront
+        offset = IntOffset(
+            x = 0,
+            y = with(density) { -toastBottomOffset.roundToPx() },
+        ), dismissPause = ToastDismissPause.OnNotFront
     )
 }

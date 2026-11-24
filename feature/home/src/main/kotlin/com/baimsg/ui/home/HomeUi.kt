@@ -9,9 +9,11 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
+import com.baimsg.ui.compositionlocal.LocalBottomNavigationBarsPadding
 import com.baimsg.ui.home.strings.HomeStrings
 import com.baimsg.ui.routing.HomeScreen
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -52,20 +54,22 @@ public fun HomeUi(
             }
         },
     ) { contentPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(bottom = contentPadding.calculateBottomPadding()),
-        ) {
-            key(state.selectedTab) {
-                saveableStateHolder.SaveableStateProvider(state.selectedTab) {
-                    CircuitContent(
-                        screen = state.selectedTab.screen,
-                        onNavEvent = { navEvent ->
-                            state.eventSink(HomeUiEvent.ChildNav(navEvent))
-                        },
-                        key = state.selectedTab,
-                    )
+        CompositionLocalProvider(LocalBottomNavigationBarsPadding provides contentPadding) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(bottom = contentPadding.calculateBottomPadding()),
+            ) {
+                key(state.selectedTab) {
+                    saveableStateHolder.SaveableStateProvider(state.selectedTab) {
+                        CircuitContent(
+                            screen = state.selectedTab.screen,
+                            onNavEvent = { navEvent ->
+                                state.eventSink(HomeUiEvent.ChildNav(navEvent))
+                            },
+                            key = state.selectedTab,
+                        )
+                    }
                 }
             }
         }

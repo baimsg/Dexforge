@@ -139,6 +139,8 @@ public fun Toaster(
 
     if (state.toasts.isEmpty()) return
 
+    val itemHeightProvider = remember { ItemHeightProvider() }
+
     ToasterPopup(alignment = alignment, offset = offset) {
         val density = LocalDensity.current
 
@@ -149,9 +151,6 @@ public fun Toaster(
             indexOfKey = { key -> state.toasts.indexOfFirst { it.toast.id == key } },
             isItemDismissed = { index -> state.toasts[index].isDismissed }
         )
-
-
-        val itemHeightProvider = remember { ItemHeightProvider() }
 
         val toastTransformHelper = remember(density, maxVisibleToasts) {
             ToastTransformHelper(density = density, maxVisibleToasts = maxVisibleToasts)
@@ -218,6 +217,8 @@ public fun Toaster(
                         expanded = expanded,
                         layoutIndex = layoutIndex,
                         toast = item.toast,
+                        alreadyEntered = item.hasEntered,
+                        onEntered = { item.hasEntered = true },
                         dismissing = item.isDismissing,
                         maxVisibleToasts = maxVisibleToasts,
                         widthPolicy = widthPolicy(toast),
@@ -317,6 +318,8 @@ private fun ToastItem(
     expanded: Boolean,
     layoutIndex: Int,
     toast: Toast,
+    alreadyEntered: Boolean,
+    onEntered: () -> Unit,
     dismissing: Boolean,
     maxVisibleToasts: Int,
     widthPolicy: ToastWidthPolicy,
@@ -340,7 +343,10 @@ private fun ToastItem(
     closeButton: @Composable (BoxScope.(toast: Toast) -> Unit)?,
 ) {
     val visibleState = remember {
-        MutableTransitionState(false).also { it.targetState = true }
+        MutableTransitionState(alreadyEntered).also {
+            it.targetState = true
+            onEntered()
+        }
     }
 
     var frontItemHeight by remember { mutableIntStateOf(itemHeightProvider.get(0)) }
