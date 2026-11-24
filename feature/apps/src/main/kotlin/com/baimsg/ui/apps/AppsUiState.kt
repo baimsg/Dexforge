@@ -34,7 +34,7 @@ internal data class AppsUiState(
     /**
      * 持久化的应用筛选与排序模型（包含 sortBy、sortOrder 与 appTypes）
      */
-    val appFilter: AppFilter = AppFilter(),
+    val appFilter: AppFilter = AppFilter.DEFAULT,
     /**
      * 当前系统中已配置 `no-dexopt` 免编译策略的包名集合
      */

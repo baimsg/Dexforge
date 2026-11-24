@@ -3,6 +3,7 @@ package com.baimsg.datastore.base
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
 import androidx.datastore.core.DataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
@@ -23,7 +24,7 @@ public abstract class BaseDataStore<T>(public open val source: DataStore<T>) {
     @Composable
     public fun collectAsState(
         context: CoroutineContext = EmptyCoroutineContext,
-    ): State<T> = flow().collectAsState(initial = get(), context = context)
+    ): State<T> = flow().collectAsState(initial = remember(source) { get() }, context = context)
 }
 
 public interface BasePreferenceDataStore<T> {

@@ -40,7 +40,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -93,7 +92,6 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 public fun SearchTopBar(
     title: @Composable () -> Unit,
@@ -503,7 +501,6 @@ private fun SearchTextField(
 /**
  * 如果给定的速度大于零，则通过抛动来稳定应用栏，并在抛动稳定后捕捉.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 private suspend fun settleAppBar(
     state: TopAppBarState,
     velocity: Float,
@@ -573,7 +570,6 @@ internal fun ProvideContentColorTextStyle(
 }
 
 
-@OptIn(ExperimentalMaterial3Api::class)
 @MultiThemePreviews
 @Composable
 internal fun PreviewPackageSearchBar() {

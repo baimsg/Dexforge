@@ -13,5 +13,11 @@ import kotlinx.serialization.Serializable
 public data class AppFilter(
     val sortOrder: SortOrder = SortOrder.Descending,
     val sortBy: SortBy = SortBy.DateAdded,
-    val appTypes: Set<AppType> = setOf(AppType.User),
-)
+    val appTypes: Set<AppType> = emptySet(),
+) {
+    public companion object {
+        public val DEFAULT: AppFilter = AppFilter(
+            appTypes = setOf(AppType.User),
+        )
+    }
+}

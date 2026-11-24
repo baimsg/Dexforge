@@ -80,6 +80,10 @@ internal fun AppsPresenter(
         val appTypes = buildSet {
             add(AppType.Install)
             addAll(appFilter.appTypes)
+            if (AppType.User in this && AppType.System in this) {
+                remove(AppType.User)
+                remove(AppType.System)
+            }
         }
         observerApps(
             ObserverApps.Params(
@@ -109,19 +113,21 @@ internal fun AppsPresenter(
                             when (event.appType) {
                                 AppType.User -> {
                                     remove(AppType.System)
-                                    add(AppType.User)
+                                    if (!add(AppType.User)) {
+                                        remove(AppType.User)
+                                    }
                                 }
 
                                 AppType.System -> {
                                     remove(AppType.User)
-                                    add(AppType.System)
+                                    if (!add(AppType.System)) {
+                                        remove(AppType.System)
+                                    }
                                 }
 
                                 else -> {
-                                    if (event.appType in this) {
+                                    if (!add(event.appType)) {
                                         remove(event.appType)
-                                    } else {
-                                        add(event.appType)
                                     }
                                 }
                             }

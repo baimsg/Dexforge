@@ -10,5 +10,5 @@ internal object AppFilterSerializer : OkioKSerializer<AppFilter>(AppFilter.seria
     override val fileName: String
         get() = "app_filter.pb"
     override val defaultValue: AppFilter
-        get() = AppFilter()
+        get() = AppFilter.DEFAULT
 }
