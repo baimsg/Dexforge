@@ -27,13 +27,13 @@ public object SearchTopBarDefaults {
 
     @Composable
     public fun searchTopBarColors(): SearchTopBarColors = SearchTopBarColors(
-        containerColor = DexforgeTheme.colorScheme.surfaceContainer,
-        scrolledContainerColor = DexforgeTheme.colorScheme.surface,
+        containerColor = DexforgeTheme.colorScheme.surface,
+        scrolledContainerColor = DexforgeTheme.colorScheme.surfaceContainerLow,
         navigationIconContentColor = DexforgeTheme.colorScheme.onSurface,
         titleContentColor = DexforgeTheme.colorScheme.onSurface,
         actionIconContentColor = DexforgeTheme.colorScheme.onSurface,
-        searchTextFieldContainerColor = DexforgeTheme.colorScheme.secondaryContainer,
-        searchTextContentColor = DexforgeTheme.colorScheme.onSecondaryContainer,
+        searchTextFieldContainerColor = DexforgeTheme.colorScheme.surfaceContainerHigh,
+        searchTextContentColor = DexforgeTheme.colorScheme.onSurface,
     )
 
 }

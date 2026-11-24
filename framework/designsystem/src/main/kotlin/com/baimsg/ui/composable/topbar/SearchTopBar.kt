@@ -6,13 +6,18 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.DecayAnimationSpec
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDecay
 import androidx.compose.animation.core.animateTo
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
@@ -31,6 +36,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.BasicTextField
@@ -59,7 +65,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -70,6 +75,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
@@ -96,6 +102,7 @@ public fun SearchTopBar(
     active: Boolean,
     onActiveChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    placeholder: String = "",
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
     expandedHeight: Dp = SearchTopBarDefaults.SearchTopBarExpandedHeight,
@@ -132,18 +139,52 @@ public fun SearchTopBar(
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
     )
 
-    // 将给定的操作包装在一行中.
+    // 将给定的操作包装在一行中，与搜索框展开/收起做协同淡入淡出与缩放过渡.
     val actionsRow =
         @Composable {
-            Row(
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
-                content = {
-                    if (active.not()) {
-                        actions()
-                    }
-                }
-            )
+            AnimatedVisibility(
+                visible = !active,
+                enter = fadeIn(
+                    animationSpec = tween(durationMillis = 180, delayMillis = 60),
+                ) + scaleIn(
+                    animationSpec = tween(durationMillis = 180, delayMillis = 60, easing = FastOutSlowInEasing),
+                    initialScale = 0.88f,
+                ),
+                exit = fadeOut(
+                    animationSpec = tween(durationMillis = 110),
+                ) + scaleOut(
+                    animationSpec = tween(durationMillis = 110),
+                    targetScale = 0.88f,
+                ),
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                    content = actions,
+                )
+            }
+        }
+
+    // 左侧标题/导航区与搜索框做协同位移与淡入淡出过渡，避免退场时与搜索框文字重叠.
+    val navigationRow =
+        @Composable {
+            AnimatedVisibility(
+                visible = !active,
+                enter = fadeIn(
+                    animationSpec = tween(durationMillis = 180, delayMillis = 60),
+                ) + slideInHorizontally(
+                    animationSpec = tween(durationMillis = 200, delayMillis = 40, easing = FastOutSlowInEasing),
+                    initialOffsetX = { -it / 5 },
+                ),
+                exit = fadeOut(
+                    animationSpec = tween(durationMillis = 110),
+                ) + slideOutHorizontally(
+                    animationSpec = tween(durationMillis = 130, easing = FastOutSlowInEasing),
+                    targetOffsetX = { -it / 5 },
+                ),
+            ) {
+                navigationIcon()
+            }
         }
 
     // 设置在垂直拖动顶部应用栏时调整其大小的支持.
@@ -186,27 +227,33 @@ public fun SearchTopBar(
                 modifier =
                     Modifier
                         .windowInsetsPadding(windowInsets)
-                        // clip after padding so we don't show the title over the inset area
-                        .clipToBounds()
-                        .heightIn(max = expandedHeight),
+                        .heightIn(max = expandedHeight)
+                        // clip after heightIn so collapsed content doesn't overflow into the filter row
+                        .clipToBounds(),
                 scrolledOffset = { scrollBehavior?.state?.heightOffset ?: 0f },
                 navigationIconContentColor = colors.navigationIconContentColor,
                 actionIconContentColor = colors.actionIconContentColor,
-                navigationIcon = navigationIcon,
+                navigationIcon = navigationRow,
                 searchTextField = {
-                    SearchTextField(active = active, text = text, onQueryChange = {
-                        text = it
-                        onQueryChange(it.text)
-                    }, onActiveChange = {
-                        onActiveChange(it)
-                    }, colors = colors)
+                    SearchTextField(
+                        active = active,
+                        text = text,
+                        placeholder = placeholder,
+                        onQueryChange = {
+                            text = it
+                            onQueryChange(it.text)
+                        },
+                        onActiveChange = {
+                            onActiveChange(it)
+                        },
+                        colors = colors,
+                    )
                 },
                 actions = actionsRow,
             )
             Box(
                 modifier = Modifier
                     .windowInsetsPadding(windowInsets.only(WindowInsetsSides.Horizontal))
-                    // clip after padding so we don't show the title over the inset area
                     .clipToBounds()
             ) {
                 ProvideContentColorTextStyle(
@@ -222,7 +269,7 @@ public fun SearchTopBar(
 
 
 private val TopAppBarHorizontalPadding = 4.dp
-private val SearchTopBarHorizontalPadding = 8.dp
+private val SearchTopBarHorizontalPadding = 12.dp
 
 @Composable
 private fun SearchTopBarLayout(
@@ -294,7 +341,7 @@ private fun SearchTopBarLayout(
             if (constraints.maxHeight == Constraints.Infinity) {
                 constraints.maxHeight
             } else {
-                constraints.maxHeight + heightOffset
+                (constraints.maxHeight + heightOffset).coerceAtLeast(0)
             }
 
         layout(constraints.maxWidth, layoutHeight) {
@@ -311,7 +358,7 @@ private fun SearchTopBarLayout(
             )
 
             searchTextFiledPlaceable.placeRelative(
-                x = 0,
+                x = constraints.maxWidth - searchTextFiledPlaceable.width,
                 y = (layoutHeight - searchTextFiledPlaceable.height) / 2
             )
         }
@@ -322,40 +369,72 @@ private fun SearchTopBarLayout(
 private fun SearchTextField(
     active: Boolean,
     text: TextFieldValue,
+    placeholder: String,
     onQueryChange: (TextFieldValue) -> Unit,
     onActiveChange: (Boolean) -> Unit,
     colors: SearchTopBarColors
 ) {
     AnimatedVisibility(
         visible = active,
-        enter = slideInHorizontally(
-            animationSpec = tween(
-                durationMillis = 150
-            ), initialOffsetX = { it }) + scaleIn(tween(100), initialScale = .5f),
-        exit = slideOutHorizontally(
-            animationSpec = tween(
-                durationMillis = 150
-            ), targetOffsetX = { it }) + scaleOut(tween(100), targetScale = .5f)
+        enter = fadeIn(
+            animationSpec = tween(durationMillis = 160),
+        ) + expandHorizontally(
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioNoBouncy,
+                stiffness = Spring.StiffnessMedium,
+            ),
+            expandFrom = Alignment.End,
+            initialWidth = { 44 },
+        ),
+        exit = fadeOut(
+            animationSpec = tween(durationMillis = 140),
+        ) + shrinkHorizontally(
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioNoBouncy,
+                stiffness = Spring.StiffnessMedium,
+            ),
+            shrinkTowards = Alignment.End,
+            targetWidth = { 44 },
+        ),
     ) {
-        var hasFocus by remember { mutableStateOf(false) }
         val focusRequester = remember { FocusRequester() }
         val focusManager = LocalFocusManager.current
 
         Row(
             modifier = Modifier
+                .fillMaxWidth()
+                .height(44.dp)
                 .background(
                     color = colors.searchTextFieldContainerColor,
-                    shape = 16.dp.roundedShape
+                    shape = 22.dp.roundedShape,
                 )
-                .padding(horizontal = 8.dp)
-                .fillMaxWidth()
+                .padding(horizontal = 4.dp)
                 .clipToBounds(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
+            IconButton(
+                onClick = {
+                    focusManager.clearFocus()
+                    onQueryChange(TextFieldValue())
+                    onActiveChange(false)
+                },
+                modifier = Modifier.size(36.dp),
+                colors = IconButtonDefaults.iconButtonColors(
+                    contentColor = colors.searchTextContentColor,
+                ),
+            ) {
+                Icon(
+                    imageVector = BmIcons.ArrowBack,
+                    contentDescription = CommonStrings.Back.asString(),
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+
             BasicTextField(
                 value = text,
-                textStyle = DexforgeTheme.typography.labelLarge.copy(color = colors.searchTextContentColor),
+                textStyle = DexforgeTheme.typography.bodyMedium.copy(
+                    color = colors.searchTextContentColor,
+                ),
                 onValueChange = onQueryChange,
                 singleLine = true,
                 cursorBrush = SolidColor(DexforgeTheme.colorScheme.primary),
@@ -363,35 +442,47 @@ private fun SearchTextField(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(end = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(
-                            imageVector = BmIcons.Search,
-                            contentDescription = CommonStrings.Search.asString(),
-                            tint = colors.searchTextContentColor
-                        )
                         Box(
-                            modifier = Modifier
-                                .padding(start = 8.dp)
-                                .weight(1f)
+                            modifier = Modifier.weight(1f),
+                            contentAlignment = Alignment.CenterStart,
                         ) {
+                            if (text.text.isEmpty() && placeholder.isNotEmpty()) {
+                                Text(
+                                    text = placeholder,
+                                    style = DexforgeTheme.typography.bodyMedium,
+                                    color = colors.searchTextContentColor.copy(alpha = 0.5f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                             innerTextField()
                         }
                         AnimatedVisibility(
-                            visible = text.text.isNotEmpty() && hasFocus,
-                            enter = scaleIn(animationSpec = tween(80)),
-                            exit = scaleOut(animationSpec = tween(80))
+                            visible = text.text.isNotEmpty(),
+                            enter = fadeIn(tween(100)) + scaleIn(
+                                animationSpec = spring(
+                                    dampingRatio = Spring.DampingRatioLowBouncy,
+                                    stiffness = Spring.StiffnessMedium,
+                                ),
+                            ),
+                            exit = fadeOut(tween(80)) + scaleOut(tween(80)),
                         ) {
                             IconButton(
                                 onClick = {
                                     onQueryChange(TextFieldValue())
                                 },
-                                colors = IconButtonDefaults.iconButtonColors(contentColor = colors.searchTextContentColor)
+                                modifier = Modifier.size(32.dp),
+                                colors = IconButtonDefaults.iconButtonColors(
+                                    contentColor = colors.searchTextContentColor.copy(alpha = 0.75f),
+                                ),
                             ) {
                                 Icon(
                                     imageVector = BmIcons.Clear,
-                                    contentDescription = CommonStrings.Search.asString()
+                                    contentDescription = CommonStrings.Search.asString(),
+                                    modifier = Modifier.size(18.dp),
                                 )
                             }
                         }
@@ -399,25 +490,8 @@ private fun SearchTextField(
                 },
                 modifier = Modifier
                     .focusRequester(focusRequester)
-                    .onFocusChanged {
-                        hasFocus = it.hasFocus
-                    }
-                    .weight(1f)
+                    .weight(1f),
             )
-
-            IconButton(
-                onClick = {
-                    focusManager.clearFocus()
-                    onQueryChange(TextFieldValue())
-                    onActiveChange(false)
-                },
-                colors = IconButtonDefaults.iconButtonColors(contentColor = colors.searchTextContentColor)
-            ) {
-                Icon(
-                    imageVector = BmIcons.ArrowBack,
-                    contentDescription = CommonStrings.Search.asString()
-                )
-            }
         }
 
         LaunchedEffect(Unit) {
