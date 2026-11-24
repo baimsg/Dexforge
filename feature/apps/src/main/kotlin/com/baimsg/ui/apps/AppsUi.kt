@@ -3,6 +3,12 @@ package com.baimsg.ui.apps
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -11,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -26,12 +34,13 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.VerticalDivider
@@ -44,6 +53,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -66,6 +79,7 @@ import com.baimsg.ui.composable.scrollbar.rememberDraggableScroller
 import com.baimsg.ui.composable.scrollbar.scrollbarState
 import com.baimsg.ui.composable.topbar.SearchTopBar
 import com.baimsg.ui.icon.BmIcons
+import com.baimsg.ui.ktx.layout.roundedShape
 import com.baimsg.ui.ktx.modifier.scroll.overScrollVertical
 import com.baimsg.ui.ktx.modifier.scroll.parabolaScrollEasing
 import com.baimsg.ui.routing.AppsScreen
@@ -85,7 +99,6 @@ public fun AppsUi(
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
 
     var searchActive by rememberSaveable { mutableStateOf(state.query.isNotEmpty()) }
-    var sortMenuExpanded by remember { mutableStateOf(false) }
 
     val refreshFailedMessage = AppsStrings.RefreshFailed.asString()
     val taskStartFailedPrefix = AppsStrings.TaskStartFailed.asString()
@@ -147,22 +160,30 @@ public fun AppsUi(
                         state.eventSink(AppsUiEvent.QueryChanged(""))
                     }
                 },
+                placeholder = AppsStrings.SearchPlaceholder.asString(),
                 scrollBehavior = scrollBehavior,
                 navigationIcon = {
-                    if (!searchActive) {
-                        Column(
-                            modifier = Modifier.padding(start = 12.dp),
-                        ) {
-                            Text(
-                                text = AppsStrings.Title.asString(),
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            if (state.initialization is InitializedApps.Init.Success) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(start = 12.dp),
+                    ) {
+                        Text(
+                            text = AppsStrings.Title.asString(),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        if (state.initialization is InitializedApps.Init.Success) {
+                            Surface(
+                                shape = 10.dp.roundedShape,
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                            ) {
                                 Text(
-                                    text = AppsStrings.AppsCount.asString(state.apps.size),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    text = state.apps.size.toString(),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                                 )
                             }
                         }
@@ -175,27 +196,6 @@ public fun AppsUi(
                         Icon(
                             imageVector = BmIcons.Search,
                             contentDescription = AppsStrings.SearchPlaceholder.asString(),
-                        )
-                    }
-
-                    Box {
-                        IconButton(
-                            onClick = { sortMenuExpanded = true },
-                        ) {
-                            Icon(
-                                imageVector = BmIcons.SortByAlpha,
-                                contentDescription = AppsStrings.Sort.asString(),
-                            )
-                        }
-                        SortDropdownMenu(
-                            expanded = sortMenuExpanded,
-                            currentSortBy = state.sortBy,
-                            currentSortOrder = state.sortOrder,
-                            onDismiss = { sortMenuExpanded = false },
-                            onSelectSortBy = { selected ->
-                                state.eventSink(AppsUiEvent.SortBySelected(selected))
-                                sortMenuExpanded = false
-                            },
                         )
                     }
 
@@ -227,83 +227,30 @@ public fun AppsUi(
                 },
                 title = {
                     Column(modifier = Modifier.fillMaxWidth()) {
-                        // 快捷过滤 Chips 横向栏
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState())
-                                .padding(horizontal = 16.dp, vertical = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            FilterChip(
-                                selected = state.scopeFilter == AppScopeFilter.USER,
-                                onClick = {
-                                    state.eventSink(
-                                        AppsUiEvent.ScopeFilterChanged(AppScopeFilter.USER),
-                                    )
-                                },
-                                label = { Text(AppsStrings.FilterUser.asString()) },
-                            )
-                            FilterChip(
-                                selected = state.scopeFilter == AppScopeFilter.SYSTEM,
-                                onClick = {
-                                    state.eventSink(
-                                        AppsUiEvent.ScopeFilterChanged(AppScopeFilter.SYSTEM),
-                                    )
-                                },
-                                label = { Text(AppsStrings.FilterSystem.asString()) },
-                            )
-                            FilterChip(
-                                selected = state.scopeFilter == AppScopeFilter.ALL,
-                                onClick = {
-                                    state.eventSink(
-                                        AppsUiEvent.ScopeFilterChanged(AppScopeFilter.ALL),
-                                    )
-                                },
-                                label = { Text(AppsStrings.FilterAll.asString()) },
-                            )
-
-                            VerticalDivider(
-                                modifier = Modifier
-                                    .height(20.dp)
-                                    .padding(horizontal = 2.dp),
-                            )
-
-                            FilterChip(
-                                selected = state.onlyLaunchable,
-                                onClick = { state.eventSink(AppsUiEvent.ToggleOnlyLaunchable) },
-                                label = { Text(AppsStrings.FilterLaunchable.asString()) },
-                            )
-
-                            FilterChip(
-                                selected = state.onlyNoDexopt,
-                                onClick = { state.eventSink(AppsUiEvent.ToggleOnlyNoDexopt) },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = BmIcons.Shield,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp),
-                                    )
-                                },
-                                label = {
-                                    val count = state.noDexoptPackages.size
-                                    Text(
-                                        if (count > 0) {
-                                            "${AppsStrings.FilterNoDexopt.asString()} ($count)"
-                                        } else {
-                                            AppsStrings.FilterNoDexopt.asString()
-                                        },
-                                    )
-                                },
-                            )
-                        }
+                        AppsSortAndFilterBar(
+                            sortBy = state.sortBy,
+                            sortOrder = state.sortOrder,
+                            scopeFilter = state.scopeFilter,
+                            onlyLaunchable = state.onlyLaunchable,
+                            onlyNoDexopt = state.onlyNoDexopt,
+                            noDexoptCount = state.noDexoptPackages.size,
+                            onSelectSortBy = { state.eventSink(AppsUiEvent.SortBySelected(it)) },
+                            onToggleSortOrder = { state.eventSink(AppsUiEvent.ToggleSortOrder) },
+                            onSelectScope = { state.eventSink(AppsUiEvent.ScopeFilterChanged(it)) },
+                            onToggleLaunchable = { state.eventSink(AppsUiEvent.ToggleOnlyLaunchable) },
+                            onToggleNoDexopt = { state.eventSink(AppsUiEvent.ToggleOnlyNoDexopt) },
+                        )
 
                         val currentInitialization = state.initialization
                         if (currentInitialization is InitializedApps.Init.Initializing) {
                             LinearProgressIndicator(
                                 progress = { currentInitialization.progress.coerceIn(0f, 1f) },
                                 modifier = Modifier.fillMaxWidth(),
+                            )
+                        } else {
+                            HorizontalDivider(
+                                thickness = 0.5.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
                             )
                         }
                     }
@@ -348,7 +295,7 @@ public fun AppsUi(
                         state = lazyListState,
                         contentPadding = PaddingValues(
                             start = 16.dp,
-                            top = 8.dp,
+                            top = 10.dp,
                             end = 16.dp,
                             bottom = 16.dp,
                         ),
@@ -416,6 +363,240 @@ public fun AppsUi(
     }
 }
 
+/**
+ * 顶栏下方常驻的紧凑「排序胶囊 + 横向分类过滤胶囊」一体栏。
+ */
+@Composable
+private fun AppsSortAndFilterBar(
+    sortBy: SortBy,
+    sortOrder: SortOrder,
+    scopeFilter: AppScopeFilter,
+    onlyLaunchable: Boolean,
+    onlyNoDexopt: Boolean,
+    noDexoptCount: Int,
+    onSelectSortBy: (SortBy) -> Unit,
+    onToggleSortOrder: () -> Unit,
+    onSelectScope: (AppScopeFilter) -> Unit,
+    onToggleLaunchable: () -> Unit,
+    onToggleNoDexopt: () -> Unit,
+) {
+    var sortMenuExpanded by remember { mutableStateOf(false) }
+
+    val sortLabel = when (sortBy) {
+        SortBy.DateAdded -> AppsStrings.SortByDateAdded.asString()
+        SortBy.Name -> AppsStrings.SortByName.asString()
+        SortBy.PackageName -> AppsStrings.SortByPackageName.asString()
+        SortBy.TargetSdk -> AppsStrings.SortByTargetSdk.asString()
+    }
+
+    val arrowRotation by animateFloatAsState(
+        targetValue = if (sortOrder == SortOrder.Ascending) 0f else 180f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "SortOrderRotation",
+    )
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // 1. 左侧：排序胶囊（点击文字切换排序字段，点击方向箭头直接翻转升降序）
+        Box {
+            Surface(
+                shape = 16.dp.roundedShape,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                border = BorderStroke(
+                    width = 0.8.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                ),
+                modifier = Modifier.height(32.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .clip(16.dp.roundedShape)
+                            .clickable(onClick = onToggleSortOrder)
+                            .padding(start = 10.dp, end = 6.dp),
+                    ) {
+                        Icon(
+                            imageVector = BmIcons.ArrowUpward,
+                            contentDescription = AppsStrings.Sort.asString(),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .size(15.dp)
+                                .graphicsLayer {
+                                    rotationZ = arrowRotation
+                                },
+                        )
+                    }
+
+                    VerticalDivider(
+                        modifier = Modifier.height(14.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                    )
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .clickable { sortMenuExpanded = true }
+                            .padding(start = 8.dp, end = 12.dp),
+                    ) {
+                        Text(
+                            text = sortLabel,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+            }
+
+            SortDropdownMenu(
+                expanded = sortMenuExpanded,
+                currentSortBy = sortBy,
+                currentSortOrder = sortOrder,
+                onDismiss = { sortMenuExpanded = false },
+                onSelectSortBy = { selected ->
+                    onSelectSortBy(selected)
+                    sortMenuExpanded = false
+                },
+            )
+        }
+
+        VerticalDivider(
+            modifier = Modifier
+                .height(18.dp)
+                .padding(horizontal = 2.dp),
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+        )
+
+        // 2. 应用来源分类胶囊组（用户应用 / 系统应用 / 全部）
+        CompactFilterPill(
+            label = AppsStrings.FilterUser.asString(),
+            selected = scopeFilter == AppScopeFilter.USER,
+            onClick = { onSelectScope(AppScopeFilter.USER) },
+        )
+        CompactFilterPill(
+            label = AppsStrings.FilterSystem.asString(),
+            selected = scopeFilter == AppScopeFilter.SYSTEM,
+            onClick = { onSelectScope(AppScopeFilter.SYSTEM) },
+        )
+        CompactFilterPill(
+            label = AppsStrings.FilterAll.asString(),
+            selected = scopeFilter == AppScopeFilter.ALL,
+            onClick = { onSelectScope(AppScopeFilter.ALL) },
+        )
+
+        VerticalDivider(
+            modifier = Modifier
+                .height(18.dp)
+                .padding(horizontal = 2.dp),
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+        )
+
+        // 3. 附加特征过滤胶囊（可启动 / 已免编译）
+        CompactFilterPill(
+            label = AppsStrings.FilterLaunchable.asString(),
+            selected = onlyLaunchable,
+            onClick = onToggleLaunchable,
+        )
+
+        CompactFilterPill(
+            label = if (noDexoptCount > 0) {
+                "${AppsStrings.FilterNoDexopt.asString()} ($noDexoptCount)"
+            } else {
+                AppsStrings.FilterNoDexopt.asString()
+            },
+            selected = onlyNoDexopt,
+            leadingIcon = BmIcons.Shield,
+            onClick = onToggleNoDexopt,
+        )
+    }
+}
+
+@Composable
+private fun CompactFilterPill(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    leadingIcon: ImageVector? = null,
+) {
+    val containerColor by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        },
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "PillContainerColor",
+    )
+    val contentColor by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "PillContentColor",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+        } else {
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+        },
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "PillBorderColor",
+    )
+
+    Surface(
+        shape = 16.dp.roundedShape,
+        color = containerColor,
+        contentColor = contentColor,
+        border = BorderStroke(width = 0.8.dp, color = borderColor),
+        modifier = Modifier
+            .height(32.dp)
+            .clip(16.dp.roundedShape)
+            .clickable(onClick = onClick),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            modifier = Modifier.padding(horizontal = 12.dp),
+        ) {
+            if (leadingIcon != null) {
+                Icon(
+                    imageVector = leadingIcon,
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(14.dp),
+                )
+            } else if (selected) {
+                Icon(
+                    imageVector = BmIcons.Check,
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                color = contentColor,
+            )
+        }
+    }
+}
+
 @Composable
 private fun SortDropdownMenu(
     expanded: Boolean,
@@ -427,6 +608,7 @@ private fun SortDropdownMenu(
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
+        shape = 14.dp.roundedShape,
     ) {
         val options = listOf(
             SortBy.DateAdded to AppsStrings.SortByDateAdded.asString(),
@@ -440,6 +622,7 @@ private fun SortDropdownMenu(
                 text = {
                     Text(
                         text = label,
+                        style = MaterialTheme.typography.bodyMedium,
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                         color = if (selected) {
                             MaterialTheme.colorScheme.primary
@@ -450,6 +633,7 @@ private fun SortDropdownMenu(
                 },
                 trailingIcon = if (selected) {
                     {
+                        Spacer(modifier = Modifier.width(8.dp))
                         Icon(
                             imageVector = if (currentSortOrder == SortOrder.Ascending) {
                                 BmIcons.ArrowUpward

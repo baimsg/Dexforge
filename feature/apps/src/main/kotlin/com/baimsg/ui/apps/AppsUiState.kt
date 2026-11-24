@@ -136,6 +136,11 @@ public sealed interface AppsUiEvent : CircuitUiEvent {
     public data class SortBySelected(val sortBy: SortBy) : AppsUiEvent
 
     /**
+     * 直接翻转当前排序的升/降序
+     */
+    public data object ToggleSortOrder : AppsUiEvent
+
+    /**
      * 触发应用列表同步（若首次初始化未完成则重试全量建档，若已建档则执行增量更新）
      */
     public data object Refresh : AppsUiEvent

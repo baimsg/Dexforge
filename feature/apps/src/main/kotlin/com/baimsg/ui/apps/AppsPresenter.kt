@@ -14,6 +14,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.baimsg.common.ktx.log.logE
 import com.baimsg.common.ktx.log.logI
+import com.baimsg.data.apps.AppFilterDataSource
 import com.baimsg.data.environment.EnvironmentRepository
 import com.baimsg.data.task.DexforgePaths
 import com.baimsg.data.task.TaskCoordinator
@@ -39,8 +40,8 @@ import kotlinx.coroutines.launch
  * ## 职责与生命周期
  * 1. **首启建档与二次增量更新**：通过 [InitializedApps] 自动判别——首次启动执行全量建档并推送进度，
  *    二次启动秒开本地缓存列表并在后台静默触发 [UpdateApps] 差量同步；
- * 2. **多维检索与排序**：驱动 [ObserverApps] 按搜索关键字（名称/包名/UID）、应用分类（用户/系统/全部）、
- *    可启动项、`no-dexopt` 白名单状态及排序条件响应式输出列表；
+ * 2. **多维检索与持久化过滤排序**：联动 [AppFilterDataSource] 持久化保存用户的应用分类（用户/系统/全部）、
+ *    可启动项过滤与排序偏好，并驱动 [ObserverApps] 响应式输出列表；
  * 3. **脱壳配置与任务拉起**：响应目标应用点击拉起配置面板，联动 [TaskCoordinator] 执行策略注入与冷启动，
  *    并在成功后流转至 [TaskMonitorScreen]。
  */
@@ -50,16 +51,25 @@ public fun AppsPresenter(
     observerApps: ObserverApps,
     initializedApps: InitializedApps,
     updateApps: UpdateApps,
+    appFilterDataSource: AppFilterDataSource,
     environmentRepository: EnvironmentRepository,
     coordinator: TaskCoordinator,
     navigator: Navigator,
 ): AppsUiState {
     var query by rememberSaveable { mutableStateOf("") }
-    var scopeFilter by rememberSaveable { mutableStateOf(AppScopeFilter.USER) }
-    var onlyLaunchable by rememberSaveable { mutableStateOf(false) }
     var onlyNoDexopt by rememberSaveable { mutableStateOf(false) }
-    var sortBy by rememberSaveable { mutableStateOf(SortBy.DateAdded) }
-    var sortOrder by rememberSaveable { mutableStateOf(SortOrder.Descending) }
+
+    val persistedFilter by appFilterDataSource.collectAsState()
+    val scopeFilter = remember(persistedFilter.appTypes) {
+        when {
+            AppType.User in persistedFilter.appTypes -> AppScopeFilter.USER
+            AppType.System in persistedFilter.appTypes -> AppScopeFilter.SYSTEM
+            else -> AppScopeFilter.ALL
+        }
+    }
+    val onlyLaunchable = AppType.HasActivities in persistedFilter.appTypes
+    val sortBy = persistedFilter.sortBy
+    val sortOrder = persistedFilter.sortOrder
 
     var refreshFailed by remember { mutableStateOf(false) }
     var taskStartError by remember { mutableStateOf<String?>(null) }
@@ -88,17 +98,10 @@ public fun AppsPresenter(
         initializedApps()
     }
 
-    LaunchedEffect(query, scopeFilter, onlyLaunchable, sortBy, sortOrder, refreshRequest) {
+    LaunchedEffect(query, persistedFilter, refreshRequest) {
         val appTypes = buildSet {
             add(AppType.Install)
-            when (scopeFilter) {
-                AppScopeFilter.USER -> add(AppType.User)
-                AppScopeFilter.SYSTEM -> add(AppType.System)
-                AppScopeFilter.ALL -> Unit
-            }
-            if (onlyLaunchable) {
-                add(AppType.HasActivities)
-            }
+            addAll(persistedFilter.appTypes)
         }
         observerApps(
             ObserverApps.Params(
@@ -135,30 +138,71 @@ public fun AppsPresenter(
 
             is AppsUiEvent.QueryChanged -> query = event.query
 
-            is AppsUiEvent.ScopeFilterChanged -> scopeFilter = event.scopeFilter
+            is AppsUiEvent.ScopeFilterChanged -> {
+                coroutineScope.launch {
+                    appFilterDataSource.save { current ->
+                        val nextTypes = current.appTypes.toMutableSet().apply {
+                            remove(AppType.User)
+                            remove(AppType.System)
+                            when (event.scopeFilter) {
+                                AppScopeFilter.USER -> add(AppType.User)
+                                AppScopeFilter.SYSTEM -> add(AppType.System)
+                                AppScopeFilter.ALL -> Unit
+                            }
+                        }
+                        current.copy(appTypes = nextTypes)
+                    }
+                }
+            }
 
-            AppsUiEvent.ToggleOnlyLaunchable -> onlyLaunchable = !onlyLaunchable
+            AppsUiEvent.ToggleOnlyLaunchable -> {
+                coroutineScope.launch {
+                    appFilterDataSource.save { current ->
+                        val nextTypes = current.appTypes.toMutableSet().apply {
+                            if (AppType.HasActivities in this) {
+                                remove(AppType.HasActivities)
+                            } else {
+                                add(AppType.HasActivities)
+                            }
+                        }
+                        current.copy(appTypes = nextTypes)
+                    }
+                }
+            }
 
             AppsUiEvent.ToggleOnlyNoDexopt -> onlyNoDexopt = !onlyNoDexopt
 
             is AppsUiEvent.SortBySelected -> {
-                if (sortBy == event.sortBy) {
-                    sortOrder = !sortOrder
-                } else {
-                    sortBy = event.sortBy
-                    sortOrder = when (event.sortBy) {
-                        SortBy.DateAdded, SortBy.TargetSdk -> SortOrder.Descending
-                        SortBy.Name, SortBy.PackageName -> SortOrder.Ascending
+                coroutineScope.launch {
+                    appFilterDataSource.save { current ->
+                        if (current.sortBy == event.sortBy) {
+                            current.copy(sortOrder = !current.sortOrder)
+                        } else {
+                            val defaultOrder = when (event.sortBy) {
+                                SortBy.DateAdded, SortBy.TargetSdk -> SortOrder.Descending
+                                SortBy.Name, SortBy.PackageName -> SortOrder.Ascending
+                            }
+                            current.copy(
+                                sortBy = event.sortBy,
+                                sortOrder = defaultOrder,
+                            )
+                        }
+                    }
+                }
+            }
+
+            AppsUiEvent.ToggleSortOrder -> {
+                coroutineScope.launch {
+                    appFilterDataSource.save { current ->
+                        current.copy(sortOrder = !current.sortOrder)
                     }
                 }
             }
 
             AppsUiEvent.Refresh -> {
                 if (initialization !is InitializedApps.Init.Success) {
-                    // 首次建档未完成或失败时，重试全量初始化
                     initializedApps(forceRefresh = true)
                 } else if (!isRefreshing) {
-                    // 已完成首次建档时，主动执行后台增量同步
                     coroutineScope.launch {
                         val result = updateApps(
                             UpdateApps.Params(isUserInitiated = true),
