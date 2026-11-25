@@ -99,6 +99,9 @@ public object BmIcons {
     public val ElectricalServices: ImageVector = Icons.Rounded.ElectricalServices
     public val ArrowUpward: ImageVector = Icons.Outlined.ArrowUpward
     public val ArrowDownward: ImageVector = Icons.Outlined.ArrowDownward
+    public val KeyboardArrowUp: ImageVector = Icons.Rounded.KeyboardArrowUp
+    public val Code: ImageVector = Icons.Rounded.Code
+    public val SaveAs: ImageVector = Icons.Outlined.SaveAs
     public val CloseFullscreen: ImageVector = Icons.Outlined.CloseFullscreen
     public val BatterySaver: ImageVector = Icons.Default.BatterySaver
 

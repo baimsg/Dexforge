@@ -24,6 +24,11 @@ public data class TutorialScreen(
 ) : Screen
 
 @Parcelize
+public data class TaskConfigScreen(
+    public val packageName: String,
+) : Screen
+
+@Parcelize
 public data class TaskMonitorScreen(
     public val packageName: String,
     public val packageLabel: String,

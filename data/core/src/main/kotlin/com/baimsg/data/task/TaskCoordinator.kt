@@ -37,6 +37,68 @@ public class TaskCoordinator(
 ) {
 
     /**
+     * 读取目标应用私有目录中当前已保存的任务配置（若不存在则返回 null）。
+     *
+     * @param packageName 目标应用包名
+     * @return 已存在的 [TaskConfig] 或 null
+     */
+    public suspend fun readConfig(
+        packageName: String,
+    ): Result<TaskConfig?> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(packageName.isNotBlank()) { "PackageName cannot be blank" }
+            if (!RootAccess.isGranted() && !RootAccess.request()) {
+                return@runCatching null
+            }
+            injector.read(packageName = packageName).getOrThrow()
+        }
+    }
+
+    /**
+     * 仅保存并将 [TaskConfig] 注入到目标应用私有目录（不强杀或冷启动目标应用）。
+     *
+     * @param packageName 目标应用包名
+     * @param config 符合 DexForge Protocol V1 规范的任务配置
+     * @param autoEnableNoDexopt 是否同步确保目标应用在 `no-dexopt` 白名单中
+     * @param targetUid 目标应用 UID
+     * @return 注入成功的配置文件绝对路径
+     */
+    public suspend fun saveConfig(
+        packageName: String,
+        config: TaskConfig,
+        autoEnableNoDexopt: Boolean = false,
+        targetUid: Int? = null,
+    ): Result<String> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(packageName.isNotBlank()) { "PackageName cannot be blank" }
+            require(config.task.id.isNotBlank()) { "Task ID cannot be blank" }
+
+            if (!RootAccess.isGranted()) {
+                val granted = RootAccess.request()
+                if (!granted) {
+                    throw SecurityException("Root access is required to save DexForge task config")
+                }
+            }
+
+            if (autoEnableNoDexopt) {
+                runCatching {
+                    if (!PolicyManager.isNoDexoptEnabled(packageName)) {
+                        PolicyManager.enableNoDexopt(packageName).getOrThrow()
+                    }
+                }.onFailure { err ->
+                    logW("Failed to configure no-dexopt policy during saveConfig: ${err.message}")
+                }
+            }
+
+            injector.inject(
+                packageName = packageName,
+                config = config,
+                targetUid = targetUid,
+            ).getOrThrow()
+        }
+    }
+
+    /**
      * 一键式创建并启动脱壳/恢复任务，并返回实时监听流。
      *
      * @param packageName 目标应用的完整包名

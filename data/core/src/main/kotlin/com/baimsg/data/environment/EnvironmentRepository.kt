@@ -206,6 +206,37 @@ public class EnvironmentRepository(
     }
 
     /**
+     * 实时切换指定包名的 `no-dexopt` 免预编译白名单状态，并立即同步更新内存中的 [environment] 状态流。
+     *
+     * @param packageName 目标应用包名
+     * @param enabled true 表示加入白名单，false 表示从白名单移除
+     * @return 操作后的最新白名单生效状态
+     */
+    public suspend fun setNoDexopt(
+        packageName: String,
+        enabled: Boolean,
+    ): Result<Boolean> = withContext(dispatchers.io) {
+        runCatching {
+            if (!RootAccess.isGranted() && !RootAccess.request()) {
+                throw SecurityException("Root access is required to modify no-dexopt policy")
+            }
+            if (enabled) {
+                PolicyManager.enableNoDexopt(packageName).getOrThrow()
+            } else {
+                PolicyManager.disableNoDexopt(packageName).getOrThrow()
+            }
+            val updatedPackages = PolicyManager.listNoDexoptPackages().getOrThrow()
+            val currentEnv = _environment.value
+            if (currentEnv != null) {
+                _environment.value = currentEnv.copy(noDexoptPackages = updatedPackages)
+            } else {
+                probe(includeRootStats = true)
+            }
+            packageName in updatedPackages
+        }
+    }
+
+    /**
      * 清理所有应用中残留的注入配置。
      *
      * @return 清理前检测到的配置数量

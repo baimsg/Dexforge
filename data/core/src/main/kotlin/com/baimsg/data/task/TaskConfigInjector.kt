@@ -187,6 +187,46 @@ public class TaskConfigInjector {
     }
 
     /**
+     * 读取目标应用当前已注入的 [TaskConfig] 配置（若未注入或文件不存在则返回 null）。
+     *
+     * 按与底层 ART `FileConfigProbe::CandidatePaths` 一致的优先级依次探测：
+     * 1. `<dataDirPrefix>/<packageName>/dexforge/config.json`
+     * 2. `/data/user/0/<packageName>/dexforge/config.json`
+     * 3. `/data/data/<packageName>/dexforge/config.json`
+     * 4. `<dataDirPrefix>/<packageName>/dexforge/task.json`
+     * 5. `/data/local/tmp/dexforge/<packageName>.json`
+     *
+     * @param packageName 目标应用包名
+     * @param dataDirPrefix 数据目录前缀
+     * @return 解析成功的 [TaskConfig] 或 null
+     */
+    public suspend fun read(
+        packageName: String,
+        dataDirPrefix: String = "/data/data",
+    ): Result<TaskConfig?> = withContext(Dispatchers.IO) {
+        runCatching {
+            if (packageName.isBlank()) return@runCatching null
+
+            val candidatePaths = listOf(
+                "$dataDirPrefix/$packageName/$CONFIG_RELATIVE_PATH",
+                "/data/user/0/$packageName/$CONFIG_RELATIVE_PATH",
+                "/data/data/$packageName/$CONFIG_RELATIVE_PATH",
+                "$dataDirPrefix/$packageName/dexforge/task.json",
+                "/data/local/tmp/dexforge/$packageName.json",
+            ).distinct()
+
+            val existingPath = candidatePaths.firstOrNull { RootFileUtils.exists(it) }
+                ?: return@runCatching null
+
+            val rawJson = RootFileUtils.readText(existingPath).getOrThrow().trim()
+            if (rawJson.isEmpty()) return@runCatching null
+
+            logD("Loaded existing TaskConfig for $packageName from $existingPath")
+            json.decodeFromString(TaskConfig.serializer(), rawJson)
+        }
+    }
+
+    /**
      * 检查目标应用当前是否已存在待生效的配置文件。
      *
      * @param packageName 目标应用包名
