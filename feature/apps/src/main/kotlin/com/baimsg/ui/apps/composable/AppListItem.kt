@@ -3,20 +3,15 @@ package com.baimsg.ui.apps.composable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -34,7 +29,6 @@ import com.baimsg.database.model.isSystemApp
 import com.baimsg.model.AppInfo
 import com.baimsg.ui.apps.strings.AppsStrings
 import com.baimsg.ui.composable.CoverImage
-import com.baimsg.ui.composable.Loading
 import com.baimsg.ui.composable.text.HighlightText
 import com.baimsg.ui.icon.BmIcons
 import com.baimsg.ui.ktx.layout.roundedShape
@@ -72,6 +66,7 @@ internal fun AppListItem(
                 size = 48.dp,
                 shape = 12.dp.roundedShape,
                 contentDescription = app.packageName,
+                backgroundColor = Color.Transparent
             )
 
             Spacer(modifier = Modifier.width(14.dp))
@@ -200,42 +195,3 @@ private fun MetaBadge(
 }
 
 
-@Composable
-internal fun AppsErrorState(onRefresh: () -> Unit) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = AppsStrings.LoadFailed.asString(),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Button(
-                onClick = onRefresh,
-                modifier = Modifier.padding(top = 12.dp),
-            ) {
-                Text(AppsStrings.Refresh.asString())
-            }
-        }
-    }
-}
-
-@Composable
-internal fun AppsEmptyState(message: String) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-    ) {
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
