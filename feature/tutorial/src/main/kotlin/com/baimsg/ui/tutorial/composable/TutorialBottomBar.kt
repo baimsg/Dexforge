@@ -6,12 +6,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.PagerState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.baimsg.ui.composable.pager.HorizontalPagerIndicator
 import com.baimsg.ui.composable.themed.TextButton
-import com.baimsg.ui.theme.DexforgeTheme
+import com.baimsg.ui.theme.dimension
 import com.baimsg.ui.tutorial.strings.TutorialStrings
 
 @Composable
@@ -27,11 +28,11 @@ internal fun TutorialBottomBar(
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(DexforgeTheme.dimension.margin),
+            .padding(MaterialTheme.dimension.margin),
     ) {
         HorizontalPagerIndicator(
             pagerState = pagerState,
-            activeColor = DexforgeTheme.colorScheme.primary,
+            activeColor = MaterialTheme.colorScheme.primary,
             pageCount = pagerState.pageCount,
         )
         TextButton(

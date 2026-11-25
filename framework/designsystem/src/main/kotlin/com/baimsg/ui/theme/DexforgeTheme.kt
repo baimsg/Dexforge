@@ -38,3 +38,10 @@ public object DexforgeTheme {
         get() = MaterialTheme.typography
 
 }
+
+public val MaterialTheme.dimension: Dimension
+    @Composable
+    @ReadOnlyComposable
+    get() {
+        return LocalDimension.current
+    }

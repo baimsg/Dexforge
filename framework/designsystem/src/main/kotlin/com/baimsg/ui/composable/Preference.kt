@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuItemColors
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
@@ -33,7 +34,6 @@ import androidx.compose.ui.unit.dp
 import com.baimsg.ui.ktx.layout.roundedShape
 import com.baimsg.ui.preview.MultiThemePreviews
 import com.baimsg.ui.theme.DexforgePreviewTheme
-import com.baimsg.ui.theme.DexforgeTheme
 
 @Composable
 public inline fun <reified T : Enum<T>> EnumOption(
@@ -42,8 +42,8 @@ public inline fun <reified T : Enum<T>> EnumOption(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     noinline formatter: (T) -> String = { it.toString() },
-    titleStyle: TextStyle = DexforgeTheme.typography.bodyLarge,
-    subtitleStyle: TextStyle = DexforgeTheme.typography.bodyMedium,
+    titleStyle: TextStyle = MaterialTheme.typography.bodyLarge,
+    subtitleStyle: TextStyle = MaterialTheme.typography.bodyMedium,
     noinline onValueChanged: (T) -> Unit,
 ): Unit = Option(
     name = name,
@@ -65,8 +65,8 @@ public fun <T> Option(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     formatter: (T) -> String = { it.toString() },
-    titleStyle: TextStyle = DexforgeTheme.typography.bodyLarge,
-    subtitleStyle: TextStyle = DexforgeTheme.typography.bodyMedium,
+    titleStyle: TextStyle = MaterialTheme.typography.bodyLarge,
+    subtitleStyle: TextStyle = MaterialTheme.typography.bodyMedium,
     onValueChanged: (T) -> Unit,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -88,19 +88,19 @@ public fun <T> Option(
                 style = subtitleStyle
             )
             DropdownMenu(
-                containerColor = DexforgeTheme.colorScheme.surface,
+                containerColor = MaterialTheme.colorScheme.surface,
                 expanded = expanded,
                 shape = 8.dp.roundedShape,
                 onDismissRequest = { expanded = false }) {
                 values.forEach { value ->
                     DropdownMenuItem(
                         colors = MenuItemColors(
-                            textColor = DexforgeTheme.colorScheme.onSurface,
-                            leadingIconColor = DexforgeTheme.colorScheme.primary,
-                            trailingIconColor = DexforgeTheme.colorScheme.onSurface,
-                            disabledTextColor = DexforgeTheme.colorScheme.outline,
-                            disabledLeadingIconColor = DexforgeTheme.colorScheme.outline,
-                            disabledTrailingIconColor = DexforgeTheme.colorScheme.outline
+                            textColor = MaterialTheme.colorScheme.onSurface,
+                            leadingIconColor = MaterialTheme.colorScheme.primary,
+                            trailingIconColor = MaterialTheme.colorScheme.onSurface,
+                            disabledTextColor = MaterialTheme.colorScheme.outline,
+                            disabledLeadingIconColor = MaterialTheme.colorScheme.outline,
+                            disabledTrailingIconColor = MaterialTheme.colorScheme.outline
                         ),
                         text = {
                             Text(text = formatter(value))
@@ -175,13 +175,13 @@ public fun Preference(
             ) {
                 Text(
                     text = title,
-                    style = DexforgeTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.bodyLarge,
                 )
 
                 if (summary != null) {
                     ProvideTextStyle(
-                        DexforgeTheme.typography.bodyMedium.copy(
-                            color = DexforgeTheme.colorScheme.onSurfaceVariant,
+                        MaterialTheme.typography.bodyMedium.copy(
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         ),
                     ) {
                         summary()
@@ -199,12 +199,12 @@ public fun PreferenceHeader(
     title: String,
     modifier: Modifier = Modifier,
     tonalElevation: Dp = 0.dp,
-    color: Color = DexforgeTheme.colorScheme.surface
+    color: Color = MaterialTheme.colorScheme.surface
 ) {
     Surface(modifier = modifier, color = color, tonalElevation = tonalElevation) {
         Text(
             text = title,
-            style = DexforgeTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelLarge,
             modifier = Modifier
                 .padding(horizontal = 16.dp, vertical = 4.dp),
         )
@@ -215,7 +215,7 @@ public fun PreferenceHeader(
 public fun PreferenceDivider() {
     HorizontalDivider(
         Modifier.padding(horizontal = 16.dp),
-        color = DexforgeTheme.colorScheme.outline
+        color = MaterialTheme.colorScheme.outline
     )
 }
 
@@ -227,7 +227,7 @@ private fun PreferencePreview() {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(DexforgeTheme.colorScheme.surface)
+                .background(MaterialTheme.colorScheme.surface)
         ) {
             PreferenceHeader("主题")
             PreferenceDivider()

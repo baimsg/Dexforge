@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -46,6 +47,7 @@ import com.baimsg.domain.interactors.InitializedApps
 import com.baimsg.type.AppType
 import com.baimsg.ui.UiMessage
 import com.baimsg.ui.UiMessageToaster
+import com.baimsg.ui.apps.AppsUiEvent.SelectApp
 import com.baimsg.ui.apps.composable.AppListItem
 import com.baimsg.ui.apps.composable.AppsEmptyState
 import com.baimsg.ui.apps.composable.AppsErrorState
@@ -66,7 +68,6 @@ import com.baimsg.ui.routing.AppsScreen
 import com.slack.circuit.codegen.annotations.CircuitInject
 import dev.zacsweers.metro.AppScope
 
-@OptIn(ExperimentalMaterial3Api::class)
 @CircuitInject(AppsScreen::class, AppScope::class)
 @Composable
 internal fun AppsUi(
@@ -184,8 +185,9 @@ internal fun AppsUi(
                         val currentInitialization = state.initialization
                         if (currentInitialization is InitializedApps.Init.Initializing) {
                             LinearProgressIndicator(
-                                progress = { currentInitialization.progress.coerceIn(0f, 1f) },
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(2.dp),
                             )
                         } else {
                             HorizontalDivider(
@@ -198,97 +200,95 @@ internal fun AppsUi(
             )
         },
     ) { contentPadding ->
-        val currentInitialization = state.initialization
-        val hasExtraFilter = AppType.HasActivities in state.appFilter.appTypes ||
-                AppType.NoDexopt in state.appFilter.appTypes
+        val hasExtraFilter = AppType.HasActivities in state.appFilter.appTypes || AppType.NoDexopt in state.appFilter.appTypes
 
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = contentPadding.calculateTopPadding()),
         ) {
-            when {
-                currentInitialization is InitializedApps.Init.Uninitialized ||
-                        currentInitialization is InitializedApps.Init.Initializing -> {
+            when (val initializedAppsInit = state.initialization) {
+                is InitializedApps.Init.Uninitialized,
+                is InitializedApps.Init.Initializing -> {
                     AppsLoadingState(
-                        progress = (currentInitialization as? InitializedApps.Init.Initializing)
-                            ?.progress,
+                        progress = (initializedAppsInit as? InitializedApps.Init.Initializing)?.progress,
                     )
                 }
 
-                currentInitialization is InitializedApps.Init.Error && state.apps.isEmpty() -> {
+                is InitializedApps.Init.Error if state.apps.isEmpty() -> {
                     AppsErrorState(onRefresh = { state.eventSink(AppsUiEvent.Refresh) })
                 }
 
-                state.apps.isEmpty() && (state.query.isNotBlank() || hasExtraFilter) -> {
-                    AppsEmptyState(message = AppsStrings.NoSearchResults.asString())
-                }
-
-                state.apps.isEmpty() -> {
-                    AppsEmptyState(message = AppsStrings.Empty.asString())
-                }
-
                 else -> {
-                    val scrollbarState = lazyListState.scrollbarState(
-                        itemsAvailable = state.apps.size,
-                    )
-
-                    LazyColumn(
-                        state = lazyListState,
-                        contentPadding = PaddingValues(
-                            start = 16.dp,
-                            top = 10.dp,
-                            end = 16.dp,
-                            bottom = 16.dp,
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .overScrollVertical(
-                                scrollEasing = { x1, x2 ->
-                                    parabolaScrollEasing(
-                                        currentOffset = x1,
-                                        newOffset = x2,
-                                        density = density.density,
-                                    )
-                                },
-                            ),
-                    ) {
-                        items(
-                            items = state.apps,
-                            key = { it.packageName },
-                        ) { app ->
-                            AppListItem(
-                                app = app,
-                                query = state.query,
-                                isNoDexopt = app.packageName in state.noDexoptPackages,
-                                onClick = { state.eventSink(AppsUiEvent.SelectApp(app)) },
-                                onLongClick = { copyPackageAndNotify(app.packageName) },
-                                modifier = Modifier.animateItem(),
-                            )
-                        }
-                    }
-
-                    // 右侧可拖拽快速滚动条
-                    lazyListState.DraggableScrollbar(
-                        state = scrollbarState,
-                        orientation = Orientation.Vertical,
-                        onThumbMoved = lazyListState.rememberDraggableScroller(
+                    if (state.apps.isEmpty() && (state.query.isNotBlank() || hasExtraFilter)) {
+                        AppsEmptyState(message = AppsStrings.NoSearchResults.asString())
+                    } else if (state.apps.isEmpty()) {
+                        AppsEmptyState(message = AppsStrings.Empty.asString())
+                    } else {
+                        val scrollbarState = lazyListState.scrollbarState(
                             itemsAvailable = state.apps.size,
-                        ),
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .padding(horizontal = 2.dp)
-                            .align(Alignment.CenterEnd),
-                    )
+                        )
 
-                    // 下滑后自动浮现的「回到顶部」悬浮按钮
-                    FloatingActionsContainerWithScrollToTop(
-                        lazyListState = lazyListState,
-                    )
+                        LazyColumn(
+                            state = lazyListState,
+                            contentPadding = PaddingValues(
+                                start = 16.dp,
+                                top = 10.dp,
+                                end = 16.dp,
+                                bottom = 16.dp,
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .overScrollVertical(
+                                    scrollEasing = { x1, x2 ->
+                                        parabolaScrollEasing(
+                                            currentOffset = x1,
+                                            newOffset = x2,
+                                            density = density.density,
+                                        )
+                                    },
+                                ),
+                        ) {
+                            items(
+                                items = state.apps,
+                                key = { it.packageName },
+                            ) { app ->
+                                AppListItem(
+                                    app = app,
+                                    query = state.query,
+                                    isNoDexopt = app.packageName in state.noDexoptPackages,
+                                    onClick = { state.eventSink(SelectApp(app)) },
+                                    onLongClick = { copyPackageAndNotify(app.packageName) },
+                                    modifier = Modifier.animateItem(),
+                                )
+                            }
+                        }
+
+                        // 右侧可拖拽快速滚动条
+                        lazyListState.DraggableScrollbar(
+                            state = scrollbarState,
+                            orientation = Orientation.Vertical,
+                            onThumbMoved = lazyListState.rememberDraggableScroller(
+                                itemsAvailable = state.apps.size,
+                            ),
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .padding(horizontal = 2.dp)
+                                .align(Alignment.CenterEnd),
+                        )
+
+                        // 下滑后自动浮现的「回到顶部」悬浮按钮
+                        FloatingActionsContainerWithScrollToTop(
+                            lazyListState = lazyListState,
+                        )
+                    }
                 }
+
             }
+
         }
+
 
         // 脱壳任务前置配置底部弹窗
         state.selectedAppForConfig?.let { targetApp ->

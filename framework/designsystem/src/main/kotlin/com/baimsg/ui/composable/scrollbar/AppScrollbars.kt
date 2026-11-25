@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -38,7 +39,6 @@ import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.baimsg.ui.theme.DexforgeTheme
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -216,8 +216,8 @@ private fun scrollbarThumbColor(
 
     val color = animateColorAsState(
         targetValue = when (state) {
-            ThumbState.Active -> DexforgeTheme.colorScheme.primary.copy(0.5f)
-            ThumbState.Inactive -> DexforgeTheme.colorScheme.primary.copy(alpha = 0.2f)
+            ThumbState.Active -> MaterialTheme.colorScheme.primary.copy(0.5f)
+            ThumbState.Inactive -> MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
             ThumbState.Dormant -> Color.Transparent
         },
         animationSpec = SpringSpec(

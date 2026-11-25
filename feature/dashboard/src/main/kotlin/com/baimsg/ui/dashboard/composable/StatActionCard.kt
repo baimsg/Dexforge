@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.baimsg.ui.dashboard.strings.DashboardStrings
 import com.baimsg.ui.icon.BmIcons
 import com.baimsg.ui.preview.MultiThemePreviews
-import com.baimsg.ui.theme.DexforgeTheme
+import com.baimsg.ui.theme.DexforgePreviewTheme
 
 /**
  * Create by Baimsg on 2026/11/21
@@ -80,7 +80,7 @@ internal fun StatActionCard(
 @MultiThemePreviews
 @Composable
 private fun StatActionCardPreview() {
-    DexforgeTheme {
+    DexforgePreviewTheme {
         Surface {
             StatActionCard(
                 icon = BmIcons.Shield,

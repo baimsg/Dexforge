@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -42,7 +41,7 @@ import com.baimsg.ui.dashboard.strings.DashboardStrings
 import com.baimsg.ui.icon.BmIcons
 import com.baimsg.ui.ktx.theme.end
 import com.baimsg.ui.preview.MultiThemePreviews
-import com.baimsg.ui.theme.DexforgeTheme
+import com.baimsg.ui.theme.DexforgePreviewTheme
 
 @Composable
 internal fun EngineHealthHeroCard(
@@ -185,7 +184,7 @@ internal fun EngineHealthHeroCard(
                     enabled = !isChecking,
                     colors = ButtonDefaults.outlinedButtonColors(
                         containerColor = MaterialTheme.colorScheme.errorContainer,
-                        contentColor= MaterialTheme.colorScheme.onErrorContainer
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer
                     ),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -388,7 +387,7 @@ private fun InfoLine(
 @MultiThemePreviews
 @Composable
 private fun EngineHealthHeroCardPreview() {
-    DexforgeTheme {
+    DexforgePreviewTheme {
         Surface {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 EngineHealthHeroCard(

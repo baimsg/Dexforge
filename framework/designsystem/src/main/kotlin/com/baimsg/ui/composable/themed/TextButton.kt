@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -14,7 +15,6 @@ import com.baimsg.ui.ktx.layout.roundedShape
 import com.baimsg.ui.ktx.theme.center
 import com.baimsg.ui.ktx.theme.color
 import com.baimsg.ui.ktx.theme.medium
-import com.baimsg.ui.theme.DexforgeTheme
 
 /**
  * Create by Baimsg on 2024/2/7
@@ -33,8 +33,8 @@ public fun TextButton(
         text = text,
         modifier = modifier,
         enabled = enabled,
-        containerColor = if (primary) DexforgeTheme.colorScheme.primary else Color.Transparent,
-        contentColor = if (primary) DexforgeTheme.colorScheme.onPrimary else DexforgeTheme.colorScheme.onSurface,
+        containerColor = if (primary) MaterialTheme.colorScheme.primary else Color.Transparent,
+        contentColor = if (primary) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
         onClick = onClick
     )
 }
@@ -45,18 +45,18 @@ public fun TextButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     containerColor: Color = Color.Transparent,
-    contentColor: Color = DexforgeTheme.colorScheme.primary,
+    contentColor: Color = MaterialTheme.colorScheme.primary,
     shape: Shape = 12.dp.roundedShape,
     onClick: () -> Unit,
 ) {
     val textColor = when {
-        !enabled -> DexforgeTheme.colorScheme.outline
+        !enabled -> MaterialTheme.colorScheme.outline
         else -> contentColor
     }
 
     BasicText(
         text = text,
-        style = DexforgeTheme.typography.titleMedium.medium.center.color(textColor),
+        style = MaterialTheme.typography.titleMedium.medium.center.color(textColor),
         modifier = modifier
             .clip(shape)
             .background(

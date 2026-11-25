@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,7 +27,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.baimsg.ui.theme.DexforgePreviewTheme
-import com.baimsg.ui.theme.DexforgeTheme
 
 /**
  * Create by Baimsg on 2024/9/24
@@ -44,8 +44,8 @@ public fun HighlightText(
     maxLines: Int = Int.MAX_VALUE,
     minLines: Int = 1,
     color: ColorProducer? = null,
-    highlightWordColor: Color = DexforgeTheme.colorScheme.onPrimary,
-    highlightBackgroundColor: Color = DexforgeTheme.colorScheme.primary,
+    highlightWordColor: Color = MaterialTheme.colorScheme.onPrimary,
+    highlightBackgroundColor: Color = MaterialTheme.colorScheme.primary,
 ) {
     val defaultTextColor = style.color.takeOrElse { LocalContentColor.current }
     val annotatedString = remember(

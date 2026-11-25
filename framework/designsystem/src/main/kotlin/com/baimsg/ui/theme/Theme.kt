@@ -49,11 +49,7 @@ private val LightColorScheme = lightColorScheme(
 
 @Composable
 public fun DexforgeTheme(
-    theme: Theme = Theme(
-        colorMode = ColorMode.System,
-        colorSource = ColorSource.Default,
-        fontFamily = BuiltInFontFamily.System
-    ),
+    theme: Theme,
     content: @Composable () -> Unit
 ) {
     val windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass

@@ -1,7 +1,5 @@
 package com.baimsg.ui.apps.composable
 
-import android.content.pm.ApplicationInfo
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,6 +30,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.baimsg.database.model.isSystemApp
 import com.baimsg.model.AppInfo
 import com.baimsg.ui.apps.strings.AppsStrings
 import com.baimsg.ui.composable.CoverImage
@@ -39,7 +39,6 @@ import com.baimsg.ui.composable.text.HighlightText
 import com.baimsg.ui.icon.BmIcons
 import com.baimsg.ui.ktx.layout.roundedShape
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun AppListItem(
     app: AppInfo,
@@ -49,7 +48,7 @@ internal fun AppListItem(
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isSystem = app.flags and ApplicationInfo.FLAG_SYSTEM != 0
+    val isSystem = remember(app) { app.isSystemApp() }
 
     Surface(
         shape = 16.dp.roundedShape,
@@ -200,45 +199,6 @@ private fun MetaBadge(
     }
 }
 
-@Composable
-internal fun AppsLoadingState(progress: Float?) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(32.dp),
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Loading(modifier = Modifier.size(56.dp))
-            Text(
-                text = if (progress == null) {
-                    AppsStrings.Loading.asString()
-                } else {
-                    buildString {
-                        append(AppsStrings.Loading.asString())
-                        append(" ")
-                        append((progress.coerceIn(0f, 1f) * 100).toInt())
-                        append("%")
-                    }
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (progress != null) {
-                LinearProgressIndicator(
-                    progress = { progress.coerceIn(0f, 1f) },
-                    modifier = Modifier
-                        .width(200.dp)
-                        .height(6.dp)
-                        .clip(RoundedCornerShape(3.dp)),
-                )
-            }
-        }
-    }
-}
 
 @Composable
 internal fun AppsErrorState(onRefresh: () -> Unit) {

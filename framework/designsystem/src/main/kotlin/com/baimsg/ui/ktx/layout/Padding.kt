@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
@@ -18,7 +19,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.dp
-import com.baimsg.ui.theme.DexforgeTheme
+import com.baimsg.ui.theme.dimension
 import kotlin.math.max
 
 /**
@@ -68,28 +69,28 @@ public fun PaddingValues.copyWhenZero(
         when {
             skipStart -> startPadding
             startPadding > ZeroDP -> startPadding
-            else -> DexforgeTheme.dimension.margin
+            else -> MaterialTheme.dimension.margin
         }
     }
     val top = calculateTopPadding().let { topPadding ->
         when {
             skipTop -> topPadding
             topPadding > ZeroDP -> topPadding
-            else -> DexforgeTheme.dimension.margin
+            else -> MaterialTheme.dimension.margin
         }
     }
     val end = calculateEndPadding(LocalLayoutDirection.current).let { endPadding ->
         when {
             skipEnd -> endPadding
             endPadding > ZeroDP -> endPadding
-            else -> DexforgeTheme.dimension.margin
+            else -> MaterialTheme.dimension.margin
         }
     }
     val bottom = calculateBottomPadding().let { bottomPadding ->
         when {
             skipBottom -> bottomPadding
             bottomPadding > ZeroDP -> bottomPadding
-            else -> DexforgeTheme.dimension.margin
+            else -> MaterialTheme.dimension.margin
         }
     }
     return PaddingValues(start, top, end, bottom)

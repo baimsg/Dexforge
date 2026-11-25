@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -27,7 +28,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.baimsg.ui.ktx.layout.roundedShape
-import com.baimsg.ui.theme.DexforgeTheme
+import com.baimsg.ui.theme.dimension
 
 @Composable
 internal fun TutorialSheet(
@@ -43,7 +44,7 @@ internal fun TutorialSheet(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .background(
-                        color = DexforgeTheme.colorScheme.primaryContainer,
+                        color = MaterialTheme.colorScheme.primaryContainer,
                         shape = 14.dp.roundedShape,
                     )
                     .padding(16.dp),
@@ -51,7 +52,7 @@ internal fun TutorialSheet(
                 Icon(
                     imageVector = image,
                     contentDescription = contentDescription,
-                    tint = DexforgeTheme.colorScheme.onPrimaryContainer,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(88.dp),
                 )
             }
@@ -75,13 +76,13 @@ internal fun TutorialSheet(
         if (useTwoColumns) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(
-                    DexforgeTheme.dimension.margin,
+                    MaterialTheme.dimension.margin,
                 ),
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(contentPadding)
-                    .padding(horizontal = DexforgeTheme.dimension.margin),
+                    .padding(horizontal = MaterialTheme.dimension.margin),
             ) {
                 CenteredScrollableColumn(
                     modifier = Modifier
@@ -124,9 +125,9 @@ private fun TutorialHeader(
     title: @Composable () -> Unit,
 ) {
     illustration()
-    Spacer(modifier = Modifier.size(DexforgeTheme.dimension.margin))
+    Spacer(modifier = Modifier.size(MaterialTheme.dimension.margin))
     CompositionLocalProvider(
-        LocalTextStyle provides DexforgeTheme.typography.titleLarge.copy(
+        LocalTextStyle provides MaterialTheme.typography.titleLarge.copy(
             textAlign = TextAlign.Center,
         ),
     ) {
@@ -139,7 +140,7 @@ private fun TutorialDescription(
     description: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(
-        LocalTextStyle provides DexforgeTheme.typography.bodyLarge,
+        LocalTextStyle provides MaterialTheme.typography.bodyLarge,
     ) {
         description()
     }
@@ -165,7 +166,7 @@ private fun CenteredScrollableColumn(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = viewportHeight)
-                    .padding(DexforgeTheme.dimension.margin),
+                    .padding(MaterialTheme.dimension.margin),
             )
         }
     }

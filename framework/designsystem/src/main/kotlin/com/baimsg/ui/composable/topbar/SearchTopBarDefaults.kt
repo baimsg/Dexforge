@@ -4,10 +4,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.baimsg.ui.theme.DexforgeTheme
 
 /**
  * Create by Baimsg on 2025/3/4
@@ -27,13 +27,13 @@ public object SearchTopBarDefaults {
 
     @Composable
     public fun searchTopBarColors(): SearchTopBarColors = SearchTopBarColors(
-        containerColor = DexforgeTheme.colorScheme.surface,
-        scrolledContainerColor = DexforgeTheme.colorScheme.surfaceContainerLow,
-        navigationIconContentColor = DexforgeTheme.colorScheme.onSurface,
-        titleContentColor = DexforgeTheme.colorScheme.onSurface,
-        actionIconContentColor = DexforgeTheme.colorScheme.onSurface,
-        searchTextFieldContainerColor = DexforgeTheme.colorScheme.surfaceContainerHigh,
-        searchTextContentColor = DexforgeTheme.colorScheme.onSurface,
+        containerColor = MaterialTheme.colorScheme.surface,
+        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+        titleContentColor = MaterialTheme.colorScheme.onSurface,
+        actionIconContentColor = MaterialTheme.colorScheme.onSurface,
+        searchTextFieldContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        searchTextContentColor = MaterialTheme.colorScheme.onSurface,
     )
 
 }

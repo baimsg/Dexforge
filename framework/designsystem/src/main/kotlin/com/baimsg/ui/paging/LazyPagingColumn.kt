@@ -7,12 +7,13 @@ import androidx.compose.foundation.lazy.grid.LazyGridItemScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.paging.compose.LazyPagingItems
 import com.baimsg.ui.ktx.layout.plus
-import com.baimsg.ui.theme.DexforgeTheme
+import com.baimsg.ui.theme.dimension
 
 public sealed class LazyPagingColumn {
     public abstract val columns: GridCells
@@ -44,7 +45,7 @@ public fun <T : Any> LazyPagingColumn(
     itemContent: @Composable (LazyGridItemScope.(index: Int, item: T) -> Unit),
 ) {
     val padding = if (autoPadding && type !is LazyPagingColumn.List) {
-        PaddingValues(DexforgeTheme.dimension.margin)
+        PaddingValues(MaterialTheme.dimension.margin)
     } else {
         PaddingValues()
     }
@@ -56,10 +57,10 @@ public fun <T : Any> LazyPagingColumn(
             Arrangement.Top
         } else {
             Arrangement.spacedBy(
-                DexforgeTheme.dimension.padding,
+                MaterialTheme.dimension.padding,
             )
         },
-        horizontalArrangement = Arrangement.spacedBy(DexforgeTheme.dimension.padding),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.dimension.padding),
         modifier = modifier,
     ) {
         items(

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -24,7 +25,6 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.dp
 import com.baimsg.ui.preview.MultiThemePreviews
 import com.baimsg.ui.theme.DexforgePreviewTheme
-import com.baimsg.ui.theme.DexforgeTheme
 
 /**
  * Create by Baimsg on 2023/12/20
@@ -55,7 +55,7 @@ public fun Loading(
     modifier: Modifier = Modifier,
     duration: Int = 600,
     lineCount: Int = 12,
-    lineColor: Color = DexforgeTheme.colorScheme.primary,
+    lineColor: Color = MaterialTheme.colorScheme.primary,
 ) {
     val transition = rememberInfiniteTransition(label = "")
     val degree = 360f / lineCount

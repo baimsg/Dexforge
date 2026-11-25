@@ -34,7 +34,6 @@ import androidx.compose.ui.unit.dp
 import com.baimsg.ui.icon.BmIcons
 import com.baimsg.ui.ktx.lists.smoothScrollToTop
 import com.baimsg.ui.ktx.painter.asPainterOrNull
-import com.baimsg.ui.theme.DexforgeTheme
 import kotlinx.coroutines.launch
 
 /**
@@ -127,8 +126,8 @@ public fun BoxScope.FloatingActions(
             ) {
                 val coroutineScope = rememberCoroutineScope()
                 SmallFloatingActionButton(
-                    containerColor = DexforgeTheme.colorScheme.tertiaryContainer,
-                    contentColor = DexforgeTheme.colorScheme.onTertiaryContainer,
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                     onClick = {
                         if (transition.targetState?.isScrollingDown == false && transition.targetState?.isFar == true) {
                             coroutineScope.launch {
@@ -150,8 +149,8 @@ public fun BoxScope.FloatingActions(
                 exit = slideOutVertically(tween(500, 100)) { it },
             ) {
                 FloatingActionButton(
-                    containerColor = DexforgeTheme.colorScheme.tertiaryContainer,
-                    contentColor = DexforgeTheme.colorScheme.onTertiaryContainer,
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                     onClick = {
                         if (transition.targetState?.isScrollingDown == false && transition.targetState?.isFar == true) {
                             onClick()

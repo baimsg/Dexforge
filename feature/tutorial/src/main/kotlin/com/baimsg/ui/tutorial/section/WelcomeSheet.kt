@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,7 +16,7 @@ import com.baimsg.ui.icon.BmIcons
 import com.baimsg.ui.icon.LauncherForeground
 import com.baimsg.ui.preview.MultiThemePreviews
 import com.baimsg.ui.theme.DexforgePreviewTheme
-import com.baimsg.ui.theme.DexforgeTheme
+import com.baimsg.ui.theme.dimension
 import com.baimsg.ui.tutorial.strings.TutorialStrings
 
 @Composable
@@ -31,19 +32,19 @@ internal fun WelcomeSheet(contentPadding: PaddingValues) {
         title = {
             Text(
                 text = TutorialStrings.ProductName.asString(),
-                style = DexforgeTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.headlineSmall,
             )
         },
         description = {
             Text(
                 text = TutorialStrings.WelcomeTitle.asString(),
-                style = DexforgeTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleLarge,
                 textAlign = TextAlign.Center,
             )
-            Spacer(modifier = Modifier.size(DexforgeTheme.dimension.padding))
+            Spacer(modifier = Modifier.size(MaterialTheme.dimension.padding))
             Text(
                 text = TutorialStrings.WelcomeMessage.asString(),
-                style = DexforgeTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyLarge,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.widthIn(max = 420.dp),
             )

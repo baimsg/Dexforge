@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.ZeroCornerSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -26,7 +27,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.baimsg.ui.ktx.layout.roundedShape
-import com.baimsg.ui.theme.DexforgeTheme
 import kotlinx.coroutines.launch
 
 /**
@@ -46,12 +46,12 @@ public object BottomSheetDefaults {
         )
 
     public val ContainerColor: Color
-        @Composable get() = DexforgeTheme.colorScheme.surface
+        @Composable get() = MaterialTheme.colorScheme.surface
 
     public val Elevation: Dp = 1.0.dp
 
     public val ScrimColor: Color
-        @Composable get() = DexforgeTheme.colorScheme.scrim
+        @Composable get() = MaterialTheme.colorScheme.scrim
 
     private val DragHandleVerticalPadding = 22.dp
 
@@ -61,7 +61,7 @@ public object BottomSheetDefaults {
         width: Dp = 42.dp,
         height: Dp = 6.dp,
         shape: Shape = 28.dp.roundedShape,
-        color: Color = DexforgeTheme.colorScheme.primaryContainer.copy(.72f),
+        color: Color = MaterialTheme.colorScheme.primaryContainer.copy(.72f),
     ) {
         val scalingRatio = remember { Animatable(initialValue = 1f) }
         val scope = rememberCoroutineScope()

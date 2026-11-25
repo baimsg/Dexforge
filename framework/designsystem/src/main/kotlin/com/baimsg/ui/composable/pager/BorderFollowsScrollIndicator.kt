@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TabPosition
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -17,7 +18,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
-import com.baimsg.ui.theme.DexforgeTheme
 
 /**
  * Create by Baimsg on 2024/11/14
@@ -30,7 +30,7 @@ public fun BorderFollowsScrollIndicator(
     currentTabIndex: Int,
     pagerState: PagerState,
     width: Dp = 2.dp,
-    selectColor: Color = DexforgeTheme.colorScheme.primary,
+    selectColor: Color = MaterialTheme.colorScheme.primary,
     shape: Shape = CircleShape
 ) {
     if (currentTabIndex < tabPositions.size) {

@@ -45,6 +45,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -87,7 +88,6 @@ import com.baimsg.ui.icon.BmIcons
 import com.baimsg.ui.ktx.layout.roundedShape
 import com.baimsg.ui.preview.MultiThemePreviews
 import com.baimsg.ui.theme.DexforgePreviewTheme
-import com.baimsg.ui.theme.DexforgeTheme
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -256,7 +256,7 @@ public fun SearchTopBar(
             ) {
                 ProvideContentColorTextStyle(
                     contentColor = colors.titleContentColor,
-                    textStyle = DexforgeTheme.typography.titleMedium,
+                    textStyle = MaterialTheme.typography.titleMedium,
                     content = title
                 )
             }
@@ -430,12 +430,12 @@ private fun SearchTextField(
 
             BasicTextField(
                 value = text,
-                textStyle = DexforgeTheme.typography.bodyMedium.copy(
+                textStyle = MaterialTheme.typography.bodyMedium.copy(
                     color = colors.searchTextContentColor,
                 ),
                 onValueChange = onQueryChange,
                 singleLine = true,
-                cursorBrush = SolidColor(DexforgeTheme.colorScheme.primary),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                 decorationBox = { innerTextField ->
                     Row(
                         modifier = Modifier
@@ -450,7 +450,7 @@ private fun SearchTextField(
                             if (text.text.isEmpty() && placeholder.isNotEmpty()) {
                                 Text(
                                     text = placeholder,
-                                    style = DexforgeTheme.typography.bodyMedium,
+                                    style = MaterialTheme.typography.bodyMedium,
                                     color = colors.searchTextContentColor.copy(alpha = 0.5f),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -588,7 +588,7 @@ internal fun PreviewPackageSearchBar() {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(DexforgeTheme.colorScheme.surface)
+                .background(MaterialTheme.colorScheme.surface)
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
         ) {
             SearchTopBar(

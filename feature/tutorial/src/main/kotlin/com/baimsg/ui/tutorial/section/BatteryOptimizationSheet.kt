@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,7 +15,7 @@ import com.baimsg.ui.tutorial.composable.PermissionStatus
 import com.baimsg.ui.icon.BmIcons
 import com.baimsg.ui.preview.MultiThemePreviews
 import com.baimsg.ui.theme.DexforgePreviewTheme
-import com.baimsg.ui.theme.DexforgeTheme
+import com.baimsg.ui.theme.dimension
 import com.baimsg.ui.tutorial.strings.TutorialStrings
 
 @Composable
@@ -35,7 +36,7 @@ internal fun BatteryOptimizationSheet(
                 modifier = Modifier.widthIn(max = 420.dp),
                 textAlign = TextAlign.Center,
             )
-            Spacer(modifier = Modifier.size(DexforgeTheme.dimension.margin))
+            Spacer(modifier = Modifier.size(MaterialTheme.dimension.margin))
             PermissionStatus(
                 isGranted = isIgnoringBatteryOptimizations,
                 grantedText = TutorialStrings.PermissionGranted.asString(),

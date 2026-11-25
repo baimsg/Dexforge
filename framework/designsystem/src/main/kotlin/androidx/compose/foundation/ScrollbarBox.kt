@@ -8,11 +8,11 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.baimsg.ui.theme.DexforgeTheme
 
 @Composable
 public fun VerticalScrollbarBox(
@@ -88,7 +88,7 @@ public fun scrollbarStyle(): ScrollbarStyle = ScrollbarStyle(
     thickness = 8.dp,
     shape = RoundedCornerShape(4.dp),
     hoverDurationMillis = 300,
-    unhoverColor = DexforgeTheme.colorScheme.primary.copy(alpha = 0.12f),
-    hoverColor = DexforgeTheme.colorScheme.primary.copy(alpha = 0.50f),
+    unhoverColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+    hoverColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.50f),
 )
 

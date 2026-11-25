@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -30,7 +31,6 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.baimsg.ui.icon.BmIcons
 import com.baimsg.ui.icon.LauncherMonochrome
-import com.baimsg.ui.theme.DexforgeTheme
 import com.valentinilk.shimmer.ShimmerBounds
 import com.valentinilk.shimmer.rememberShimmer
 import com.valentinilk.shimmer.shimmer
@@ -54,8 +54,8 @@ public fun CoverImage(
     modifier: Modifier = Modifier,
     transform: (State) -> State = DefaultTransform,
     size: Dp = Dp.Unspecified,
-    backgroundColor: Color = DexforgeTheme.colorScheme.surfaceContainer,
-    contentColor: Color = DexforgeTheme.colorScheme.onSurface,
+    backgroundColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    contentColor: Color = MaterialTheme.colorScheme.onSurface,
     contentScale: ContentScale = ContentScale.Crop,
     alignment: Alignment = Alignment.Center,
     shape: Shape = RectangleShape,

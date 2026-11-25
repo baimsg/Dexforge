@@ -49,7 +49,7 @@ import com.baimsg.ui.ktx.layout.roundedShape
 import com.baimsg.ui.ktx.modifier.scroll.overScrollHorizontal
 import com.baimsg.ui.ktx.modifier.scroll.parabolaScrollEasing
 import com.baimsg.ui.preview.MultiThemePreviews
-import com.baimsg.ui.theme.DexforgeTheme
+import com.baimsg.ui.theme.DexforgePreviewTheme
 
 /**
  * Create by Baimsg on 2026/11/24
@@ -370,7 +370,7 @@ private fun SortDropdownMenu(
 @Composable
 private fun AppsSortAndFilterBarPreview() {
 
-    DexforgeTheme {
+    DexforgePreviewTheme {
         Surface() {
             AppsSortAndFilterBar(
                 appFilter = AppFilter.DEFAULT,
