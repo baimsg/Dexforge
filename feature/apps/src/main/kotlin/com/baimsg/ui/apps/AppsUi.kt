@@ -52,7 +52,6 @@ import com.baimsg.ui.apps.composable.AppsEmptyState
 import com.baimsg.ui.apps.composable.AppsErrorState
 import com.baimsg.ui.apps.composable.AppsLoadingState
 import com.baimsg.ui.apps.composable.AppsSortAndFilterBar
-import com.baimsg.ui.apps.composable.TaskConfigBottomSheet
 import com.baimsg.ui.apps.strings.AppsStrings
 import com.baimsg.ui.composable.FloatingActionsContainerWithScrollToTop
 import com.baimsg.ui.composable.scrollbar.DraggableScrollbar
@@ -291,20 +290,6 @@ internal fun AppsUi(
 
         }
 
-
-        // 脱壳任务前置配置底部弹窗
-        state.selectedAppForConfig?.let { targetApp ->
-            TaskConfigBottomSheet(
-                app = targetApp,
-                isAlreadyNoDexopt = targetApp.packageName in state.noDexoptPackages,
-                onCopyPackageName = copyPackageAndNotify,
-                onDismissRequest = { state.eventSink(AppsUiEvent.DismissConfigSheet) },
-                onStartTask = { config, autoNoDexopt ->
-                    state.eventSink(AppsUiEvent.StartTask(targetApp, config, autoNoDexopt))
-                },
-            )
-        }
-
         // 统一使用项目自有的 Sonner 风格 UiMessageToaster
         UiMessageToaster(
             messages = state.messages,
@@ -313,7 +298,6 @@ internal fun AppsUi(
                 state.eventSink(AppsUiEvent.RemoveMessage(id))
             },
         )
-
     }
 }
 

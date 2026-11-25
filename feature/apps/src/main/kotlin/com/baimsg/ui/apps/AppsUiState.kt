@@ -4,7 +4,6 @@ import androidx.compose.runtime.Stable
 import com.baimsg.domain.interactors.InitializedApps
 import com.baimsg.model.AppInfo
 import com.baimsg.model.apps.AppFilter
-import com.baimsg.model.task.TaskConfig
 import com.baimsg.type.AppType
 import com.baimsg.type.SortBy
 import com.baimsg.ui.UiMessage
@@ -15,7 +14,7 @@ import com.slack.circuit.runtime.CircuitUiState
  * 应用管理主界面的响应式 UI 状态契约（Apps UI State）。
  *
  * 聚合了已安装应用列表、搜索词、持久化的过滤与排序配置 [AppFilter]、免编译白名单集合、
- * 初始化阶段状态、Toast 消息队列与待配置脱壳的目标应用。
+ * 初始化阶段状态以及 Toast 消息队列。
  */
 @Stable
 internal data class AppsUiState(
@@ -47,10 +46,6 @@ internal data class AppsUiState(
      * 是否正在后台异步增量同步应用列表
      */
     val isRefreshing: Boolean = false,
-    /**
-     * 当前选定准备进行脱壳配置的目标应用；为 null 时表示关闭配置底部面板
-     */
-    val selectedAppForConfig: AppInfo? = null,
     /**
      * 界面内通过 [com.baimsg.ui.UiMessageToaster] 呈现的 Toast 消息列表
      */
@@ -113,27 +108,9 @@ internal sealed interface AppsUiEvent : CircuitUiEvent {
     data class RemoveMessage(val id: Long) : AppsUiEvent
 
     /**
-     * 用户点击某个应用条目，请求打开脱壳任务配置底部弹窗
+     * 用户点击某个应用条目，跳转至脱壳任务配置界面
      *
      * @property app 选中的应用信息
      */
     data class SelectApp(val app: AppInfo) : AppsUiEvent
-
-    /**
-     * 用户关闭脱壳任务配置底部弹窗
-     */
-    data object DismissConfigSheet : AppsUiEvent
-
-    /**
-     * 用户在配置弹窗中确认启动脱壳任务
-     *
-     * @property app 目标应用
-     * @property config 符合规范的不可变任务配置
-     * @property autoNoDexopt 是否自动配置 `no-dexopt` 免编译策略
-     */
-    data class StartTask(
-        val app: AppInfo,
-        val config: TaskConfig,
-        val autoNoDexopt: Boolean,
-    ) : AppsUiEvent
 }
