@@ -14,14 +14,13 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.channelFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 
 /**
@@ -37,23 +36,30 @@ public class ObserverApps(
 
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.io)
 
-    public val stateFlow: StateFlow<List<AppInfo>> = flow.stateIn(
+    private val allAppsFlow: Flow<List<AppInfo>> = appDataRepository
+        .getAllApp(loadSettings = true)
+        .shareIn(
+            scope = scope,
+            started = SharingStarted.Lazily,
+            replay = 1,
+        )
+
+    public val stateFlow: StateFlow<List<AppInfo>?> = flow.stateIn(
         scope = scope,
         started = SharingStarted.Lazily,
-        initialValue = emptyList(),
+        initialValue = null,
     )
 
-    override fun createObservable(params: Params): Flow<List<AppInfo>> = channelFlow {
-        appDataRepository.getAllApp(loadSettings = params.loadSettings).collectLatest { allApps ->
+    override fun createObservable(params: Params): Flow<List<AppInfo>> = allAppsFlow
+        .mapLatest { allApps ->
             val filter = params.filter
-            trySend(allApps.filter(filter::meet).sortBy(filter.sortOrder, filter.sortBy))
+            allApps.filter(filter::meet).sortBy(filter.sortOrder, filter.sortBy)
         }
-        awaitClose {}
-    }
         .catch {
             logE("ObserverApps error $it")
             emit(listOf())
-        }.flowOn(dispatchers.io)
+        }
+        .flowOn(dispatchers.io)
 
     /**
      * 对数据进行排序

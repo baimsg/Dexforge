@@ -47,6 +47,10 @@ internal class DefaultAppDataRepository(
         appInfoDao.deleteAll()
     }
 
+    override suspend fun count(): Int = withContext(dispatchers.io) {
+        appInfoDao.count()
+    }
+
     override fun getAllApp(loadSettings: Boolean): Flow<List<AppInfo>> = appInfoDao.observeEntries()
         .distinctUntilChanged()
         .mapLatest { appEntities ->

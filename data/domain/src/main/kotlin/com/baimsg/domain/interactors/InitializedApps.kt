@@ -23,7 +23,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 
 /**
@@ -39,10 +38,19 @@ public class InitializedApps(
     dispatchers: AppCoroutineDispatchers,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.io)
-    private val _flow = MutableStateFlow<Init>(Init.Uninitialized)
+    private val _flow = MutableStateFlow<Init>(
+        if (preferencesDataStore.initializedApps.get().isTrue()) {
+            Init.Success
+        } else {
+            Init.Uninitialized
+        },
+    )
     public val flow: StateFlow<Init> = _flow.asStateFlow()
 
     private var initJob: Job? = null
+
+    @Volatile
+    private var hasVerifiedInit: Boolean = false
 
     /**
      * 启动应用列表初始化或增量更新：
@@ -54,7 +62,7 @@ public class InitializedApps(
         if (initJob?.isActive == true) {
             return
         }
-        if (_flow.value is Init.Success) {
+        if (hasVerifiedInit && _flow.value is Init.Success) {
             if (forceRefresh) {
                 scope.launch {
                     updateApps(UpdateApps.Params(isUserInitiated = true))
@@ -65,10 +73,10 @@ public class InitializedApps(
         initJob = scope.launch {
             try {
                 val isInitialized = preferencesDataStore.initializedApps.get().isTrue()
-                val hasAppsInDb = isInitialized &&
-                    appDataRepository.getAllApp(loadSettings = false).firstOrNull()?.isNotEmpty() == true
+                val hasAppsInDb = isInitialized && appDataRepository.count() > 0
 
                 if (isInitialized && hasAppsInDb) {
+                    hasVerifiedInit = true
                     _flow.value = Init.Success
                     // 已完成首次建档：首屏秒开缓存列表的同时，后台自动执行一次增量更新同步应用变更
                     updateApps(UpdateApps.Params(isUserInitiated = false))
@@ -104,6 +112,7 @@ public class InitializedApps(
                         appDataRepository.insertApp(app)
                     }
                     preferencesDataStore.initializedApps.set(value = true)
+                    hasVerifiedInit = true
                     _flow.value = Init.Success
                 } else {
                     logE("No packages retrieved during initialization! Keeping initialized=false to allow retry.")

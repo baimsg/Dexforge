@@ -21,7 +21,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -119,7 +118,7 @@ internal fun AppsUi(
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                         )
-                        if (state.initialization is InitializedApps.Init.Success) {
+                        if (state.initialization is InitializedApps.Init.Success && state.isAppsLoaded) {
                             Surface(
                                 shape = 10.dp.roundedShape,
                                 color = MaterialTheme.colorScheme.secondaryContainer,
@@ -220,7 +219,10 @@ internal fun AppsUi(
                 }
 
                 else -> {
-                    if (state.apps.isEmpty() && (state.query.isNotBlank() || hasExtraFilter)) {
+                    if (!state.isAppsLoaded) {
+                        // 首帧数据库缓存尚未产出前保持空白占位，避免闪现「未找到匹配的应用」
+                        AppsLoadingState(progress = null)
+                    } else if (state.apps.isEmpty() && (state.query.isNotBlank() || hasExtraFilter)) {
                         AppsEmptyState(message = AppsStrings.NoSearchResults.asString())
                     } else if (state.apps.isEmpty()) {
                         AppsEmptyState(message = AppsStrings.Empty.asString())

@@ -32,6 +32,11 @@ public interface AppDataRepository {
     public suspend fun deleteAllApp()
 
     /**
+     * 获取已缓存的应用总数
+     */
+    public suspend fun count(): Int
+
+    /**
      * 获取全部的应用列表
      */
     public fun getAllApp(loadSettings: Boolean): Flow<List<AppInfo>>

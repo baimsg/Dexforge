@@ -63,7 +63,9 @@ internal fun AppsPresenter(
     val messages = remember { mutableStateListOf<UiMessage>() }
 
     val appFilter by appFilterDataSource.collectAsState()
-    val apps by observerApps.stateFlow.collectAsState()
+    val appsSnapshot by observerApps.stateFlow.collectAsState()
+    val apps = appsSnapshot.orEmpty()
+    val isAppsLoaded = appsSnapshot != null
     val initialization by initializedApps.flow.collectAsState()
     val isRefreshing by updateApps.inProgress.collectAsState(initial = false)
     val environment by environmentRepository.environment.collectAsState()
@@ -261,6 +263,7 @@ internal fun AppsPresenter(
     return AppsUiState(
         initialization = initialization,
         apps = apps,
+        isAppsLoaded = isAppsLoaded,
         query = query,
         appFilter = appFilter,
         noDexoptPackages = noDexoptPackages,

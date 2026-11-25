@@ -28,6 +28,10 @@ internal data class AppsUiState(
      */
     val apps: List<AppInfo>,
     /**
+     * 本地应用数据流是否已完成首次查询与过滤输出（用于区分「尚未产出首帧数据」与「过滤结果真实为空」）
+     */
+    val isAppsLoaded: Boolean = false,
+    /**
      * 用户输入的搜索过滤关键字
      */
     val query: String,
