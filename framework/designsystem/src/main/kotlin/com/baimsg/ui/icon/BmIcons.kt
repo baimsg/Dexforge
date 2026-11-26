@@ -38,8 +38,10 @@ import androidx.compose.material.icons.outlined.CleaningServices
 import androidx.compose.material.icons.outlined.CloseFullscreen
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Dashboard
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.OpenInFull
@@ -107,6 +109,8 @@ public object BmIcons {
     public val Code: ImageVector = Icons.Rounded.Code
     public val SaveAs: ImageVector = Icons.Outlined.SaveAs
     public val CleaningServices: ImageVector = Icons.Outlined.CleaningServices
+    public val Delete: ImageVector = Icons.Outlined.Delete
+    public val FolderOpen: ImageVector = Icons.Outlined.FolderOpen
     public val Download: ImageVector = Icons.Outlined.Download
     public val Terminal: ImageVector = Icons.Outlined.Terminal
     public val Pause: ImageVector = Icons.Rounded.Pause
