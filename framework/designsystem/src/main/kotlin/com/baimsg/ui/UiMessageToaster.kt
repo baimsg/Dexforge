@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.baimsg.ui.compositionlocal.LocalBottomNavigationBarsPadding
+import com.baimsg.ui.theme.DexforgeTheme
 import com.baimsg.ui.toast.ToastDismissPause
 import com.baimsg.ui.toast.Toaster
 import com.baimsg.ui.toast.listenMany
@@ -28,7 +29,7 @@ import com.baimsg.ui.toast.rememberToasterState
 public fun UiMessageToaster(
     messages: List<UiMessage>,
     modifier: Modifier = Modifier,
-    darkTheme: Boolean = false,
+    darkTheme: Boolean = DexforgeTheme.isDarkTheme,
     onRemoveMessage: (id: Long) -> Unit,
 ) {
     val toaster = rememberToasterState(

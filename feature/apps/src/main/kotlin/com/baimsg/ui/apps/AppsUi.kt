@@ -4,7 +4,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -293,7 +292,6 @@ internal fun AppsUi(
         // 统一使用项目自有的 Sonner 风格 UiMessageToaster
         UiMessageToaster(
             messages = state.messages,
-            darkTheme = isSystemInDarkTheme(),
             onRemoveMessage = { id ->
                 state.eventSink(AppsUiEvent.RemoveMessage(id))
             },

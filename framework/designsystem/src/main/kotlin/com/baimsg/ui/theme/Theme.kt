@@ -96,6 +96,7 @@ public fun DexforgeTheme(
     }
 
     CompositionLocalProvider(
+        LocalIsDarkTheme provides isDark,
         LocalSystemUiController provides systemUiController,
         LocalIndication provides ripple(bounded = true),
         LocalOverscrollFactory provides null,

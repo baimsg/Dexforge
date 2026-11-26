@@ -11,7 +11,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -878,7 +877,6 @@ public fun TaskConfigUi(
             // 统一使用项目自有的 Sonner 风格 UiMessageToaster
             UiMessageToaster(
                 messages = state.messages,
-                darkTheme = isSystemInDarkTheme(),
                 onRemoveMessage = { id ->
                     state.eventSink(TaskConfigUiEvent.RemoveMessage(id))
                 },

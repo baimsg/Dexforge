@@ -2,7 +2,6 @@ package com.baimsg.ui.tasks.monitor
 
 import android.content.ClipData
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -355,7 +354,6 @@ public fun TaskMonitorUi(
             // 4. 统一使用项目自有的 Sonner 风格 UiMessageToaster
             UiMessageToaster(
                 messages = state.messages,
-                darkTheme = isSystemInDarkTheme(),
                 onRemoveMessage = { id ->
                     state.eventSink(TaskMonitorUiEvent.RemoveMessage(id))
                 },

@@ -1,7 +1,6 @@
 package com.baimsg.ui.tasks
 
 import android.content.ClipData
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,7 +54,6 @@ import kotlinx.coroutines.launch
  * 汇总展示全设备所有已注入的待命配置（`config.json`）与历史/运行中脱壳任务记录（`tasks/task_*`），
  * 支持状态分类筛选、关键词检索、批量清理，以及卡片级一键启动/停止/断点续跑/导出 DEX/改配置/删除。
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @CircuitInject(TasksScreen::class, AppScope::class)
 @Composable
 public fun TasksUi(
@@ -331,7 +329,6 @@ public fun TasksUi(
             // 6. 统一使用项目自有的 Sonner 风格 UiMessageToaster
             UiMessageToaster(
                 messages = state.messages,
-                darkTheme = isSystemInDarkTheme(),
                 onRemoveMessage = { id ->
                     state.eventSink(TasksUiEvent.RemoveMessage(id))
                 },
