@@ -215,6 +215,31 @@ public class TaskCoordinator(
     }
 
     /**
+     * 重新拉起目标应用进程以从 `checkpoint.json` 续跑已暂停或进程意外中断的任务。
+     *
+     * @param packageName 目标应用包名
+     * @param targetActivity 可选入口 Activity
+     * @return 操作结果
+     */
+    public suspend fun resumeTask(
+        packageName: String,
+        targetActivity: String? = null,
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(packageName.isNotBlank()) { "PackageName cannot be blank" }
+            if (!RootAccess.isGranted() && !RootAccess.request()) {
+                throw SecurityException("Root access is required to resume DexForge task")
+            }
+
+            // 1. 强杀可能残留的挂起进程
+            ProcessController.forceStop(packageName).getOrThrow()
+
+            // 2. 冷启动目标应用，触发 ART 钩子读取现有 config.json 与 checkpoint.json 续跑
+            ProcessController.launch(packageName = packageName, mainActivityClass = targetActivity).getOrThrow()
+        }
+    }
+
+    /**
      * 强行终止正在运行中的脱壳任务并清理现场。
      *
      * 步骤：

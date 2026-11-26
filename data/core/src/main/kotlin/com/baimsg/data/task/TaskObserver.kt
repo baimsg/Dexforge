@@ -13,6 +13,7 @@ import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.serialization.json.Json
@@ -112,50 +113,45 @@ public class TaskObserver {
         while (true) {
             val processPid = ProcessController.getPid(targetPackage).getOrNull()
 
-            // 1. 读取并更新 manifest.json
+            // 1. 读取并更新 manifest.json（直接 readText，省去独立的 exists 进程调用）
             val manifestPath = "$taskDir/manifest.json"
-            if (RootFileUtils.exists(manifestPath)) {
-                RootFileUtils.readText(manifestPath).getOrNull()?.let { manifestContent ->
-                    runCatching {
-                        val parsed = json.decodeFromString<TaskManifest>(manifestContent)
-                        // 仅当 revision 变更时才更新快照
-                        if (parsed.revision != lastManifestRevision) {
-                            cachedManifest = parsed
-                            lastManifestRevision = parsed.revision
-                        }
+            RootFileUtils.readText(manifestPath).getOrNull()?.takeIf { it.isNotBlank() }?.let { manifestContent ->
+                runCatching {
+                    val parsed = json.decodeFromString<TaskManifest>(manifestContent)
+                    // 仅当 revision 变更时才更新快照
+                    if (parsed.revision != lastManifestRevision) {
+                        cachedManifest = parsed
+                        lastManifestRevision = parsed.revision
                     }
                 }
             }
 
             // 2. 读取 checkpoint.json（若存在）
             val checkpointPath = "$taskDir/checkpoint.json"
-            val currentCheckpoint = if (RootFileUtils.exists(checkpointPath)) {
-                RootFileUtils.readText(checkpointPath).getOrNull()?.let { checkpointContent ->
+            val currentCheckpoint = RootFileUtils.readText(checkpointPath)
+                .getOrNull()
+                ?.takeIf { it.isNotBlank() }
+                ?.let { checkpointContent ->
                     runCatching { json.decodeFromString<TaskCheckpoint>(checkpointContent) }.getOrNull()
                 }
-            } else {
-                null
-            }
 
             // 3. 增量读取 events.jsonl
             val eventsPath = "$taskDir/events.jsonl"
             val newEventsThisRound = mutableListOf<TaskEvent>()
-            if (RootFileUtils.exists(eventsPath)) {
-                RootFileUtils.readText(eventsPath).getOrNull()?.let { eventsContent ->
-                    val allLines = eventsContent.lines()
-                    if (allLines.size > lastProcessedEventLine) {
-                        for (i in lastProcessedEventLine until allLines.size) {
-                            val line = allLines[i].trim()
-                            if (line.isNotBlank()) {
-                                runCatching {
-                                    val event = json.decodeFromString<TaskEvent>(line)
-                                    accumulatedEvents.add(event)
-                                    newEventsThisRound.add(event)
-                                }
+            RootFileUtils.readText(eventsPath).getOrNull()?.takeIf { it.isNotBlank() }?.let { eventsContent ->
+                val allLines = eventsContent.lines()
+                if (allLines.size > lastProcessedEventLine) {
+                    for (i in lastProcessedEventLine until allLines.size) {
+                        val line = allLines[i].trim()
+                        if (line.isNotBlank()) {
+                            runCatching {
+                                val event = json.decodeFromString<TaskEvent>(line)
+                                accumulatedEvents.add(event)
+                                newEventsThisRound.add(event)
                             }
                         }
-                        lastProcessedEventLine = allLines.size
                     }
+                    lastProcessedEventLine = allLines.size
                 }
             }
 
@@ -163,8 +159,8 @@ public class TaskObserver {
             val currentStatus = cachedManifest?.statusEnum ?: ManifestStatus.UNKNOWN
             val currentStage = cachedManifest?.activeStageEnum ?: ManifestActiveStage.UNKNOWN
             val isTerminal = currentStatus == ManifestStatus.COMPLETED ||
-                    currentStatus == ManifestStatus.FAILED ||
-                    currentStage == ManifestActiveStage.DONE
+                currentStatus == ManifestStatus.FAILED ||
+                currentStage == ManifestActiveStage.DONE
 
             val snapshot = TaskExecutionSnapshot(
                 taskDir = taskDir,
@@ -186,5 +182,5 @@ public class TaskObserver {
 
             delay(pollIntervalMs.milliseconds)
         }
-    }.flowOn(Dispatchers.IO)
+    }.distinctUntilChanged().flowOn(Dispatchers.IO)
 }
