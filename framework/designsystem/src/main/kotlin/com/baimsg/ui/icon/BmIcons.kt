@@ -39,6 +39,7 @@ import androidx.compose.material.icons.outlined.CloseFullscreen
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Dns
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.OpenInFull
@@ -48,6 +49,7 @@ import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.SortByAlpha
+import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material.icons.outlined.Upcoming
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material.icons.rounded.Add
@@ -60,10 +62,12 @@ import androidx.compose.material.icons.rounded.FilterAlt
 import androidx.compose.material.icons.rounded.Grid3x3
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Upcoming
 import androidx.compose.material.icons.rounded.ViewDay
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -103,6 +107,10 @@ public object BmIcons {
     public val Code: ImageVector = Icons.Rounded.Code
     public val SaveAs: ImageVector = Icons.Outlined.SaveAs
     public val CleaningServices: ImageVector = Icons.Outlined.CleaningServices
+    public val Download: ImageVector = Icons.Outlined.Download
+    public val Terminal: ImageVector = Icons.Outlined.Terminal
+    public val Pause: ImageVector = Icons.Rounded.Pause
+    public val Stop: ImageVector = Icons.Rounded.Stop
     public val CloseFullscreen: ImageVector = Icons.Outlined.CloseFullscreen
     public val BatterySaver: ImageVector = Icons.Default.BatterySaver
 

@@ -3,17 +3,24 @@ package com.baimsg.ui.tasks.monitor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import com.baimsg.data.environment.EnvironmentRepository
 import com.baimsg.data.task.DexforgePaths
 import com.baimsg.data.task.TaskCoordinator
 import com.baimsg.data.task.TaskObserver
+import com.baimsg.ui.UiMessage
+import com.baimsg.ui.routing.TaskConfigScreen
 import com.baimsg.ui.routing.TaskMonitorScreen
+import com.baimsg.ui.tasks.monitor.strings.TaskStrings
+import com.baimsg.ui.wrapEventSink
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import dev.zacsweers.metro.AppScope
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /**
@@ -23,14 +30,9 @@ import kotlinx.coroutines.launch
  * 遵循 Circuit 架构模式：
  * 1. 订阅 [TaskObserver.observe] 所暴露的响应式 Flow 数据流，驱动界面实时重绘；
  * 2. 接收并处理用户交互事件：强制停止任务（[TaskMonitorUiEvent.StopTask]）、
- *    产物提取与导出（[TaskMonitorUiEvent.ExportArtifacts]）以及页面导航（[TaskMonitorUiEvent.Back]）；
- * 3. 维护局部交互与反馈状态（如导出提示、操作中状态等）。
- *
- * @param screen 当前监控屏幕对应的静态路由参数契约 [TaskMonitorScreen]
- * @param coordinator DexForge 任务编排门面，用于执行任务终止与产物导出
- * @param observer 协议文件监听引擎，用于实时轮询解析 `manifest.json` 与 `events.jsonl`
- * @param navigator Circuit 导航控制器
- * @return 组装完成的不可变 [TaskMonitorUiState]
+ *    断点续跑/重新拉起进程（[TaskMonitorUiEvent.ResumeTask]）、
+ *    产物提取与导出（[TaskMonitorUiEvent.ExportArtifacts]）以及跳转配置/返回导航；
+ * 3. 联动 [EnvironmentRepository.refreshRuntimeStats] 异步刷新活跃配置与任务计数。
  */
 @CircuitInject(TaskMonitorScreen::class, AppScope::class)
 @Composable
@@ -38,12 +40,13 @@ public fun TaskMonitorPresenter(
     screen: TaskMonitorScreen,
     coordinator: TaskCoordinator,
     observer: TaskObserver,
+    environmentRepository: EnvironmentRepository,
     navigator: Navigator,
 ): TaskMonitorUiState {
-    val coroutineScope = rememberCoroutineScope()
+    var observeGeneration by remember { mutableIntStateOf(0) }
 
-    // 状态流订阅：持续观测底层协议快照
-    val snapshot by remember(screen.taskDir, screen.packageName) {
+    // 状态流订阅：持续观测底层协议快照，支持在断点续跑后重新激活流
+    val snapshot by remember(screen.taskDir, screen.packageName, observeGeneration) {
         observer.observe(
             taskDir = screen.taskDir,
             targetPackage = screen.packageName,
@@ -51,32 +54,80 @@ public fun TaskMonitorPresenter(
     }.collectAsState(initial = null)
 
     var isStopping by remember { mutableStateOf(false) }
+    var isResuming by remember { mutableStateOf(false) }
     var isExporting by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf<TaskMonitorMessage?>(null) }
+    var isStoppedByUser by remember { mutableStateOf(false) }
+    val messages = remember { mutableStateListOf<UiMessage>() }
 
-    return TaskMonitorUiState(
-        packageName = screen.packageName,
-        packageLabel = screen.packageLabel,
-        taskId = screen.taskId,
-        taskDir = screen.taskDir,
-        snapshot = snapshot,
-        isStopping = isStopping,
-        isExporting = isExporting,
-        message = message,
-    ) { event ->
+    val stopSuccessMsg = TaskStrings.StopSuccess.asString(screen.packageName)
+    val stopFailedTemplate = TaskStrings.StopFailed.asString("%s")
+    val resumeSuccessMsg = TaskStrings.ResumeSuccess.asString(screen.packageName)
+    val resumeFailedTemplate = TaskStrings.ResumeFailed.asString("%s")
+    val exportSuccessTemplate = TaskStrings.ExportSuccess.asString(0, "%s")
+    val nothingToExportMsg = TaskStrings.NothingToExport.asString()
+    val exportFailedTemplate = TaskStrings.ExportFailed.asString("%s")
+
+    val eventSink: CoroutineScope.(TaskMonitorUiEvent) -> Unit = { event ->
         when (event) {
             TaskMonitorUiEvent.Back -> navigator.pop()
 
+            TaskMonitorUiEvent.OpenConfig -> {
+                navigator.goTo(TaskConfigScreen(packageName = screen.packageName))
+            }
+
             TaskMonitorUiEvent.StopTask -> {
-                if (!isStopping) {
+                if (!isStopping && !isResuming) {
                     isStopping = true
-                    coroutineScope.launch {
+                    launch {
                         try {
-                            coordinator.stopTask(screen.packageName).onFailure { error ->
-                                message = TaskMonitorMessage.StopFailed(error.message)
-                            }
+                            coordinator.stopTask(screen.packageName)
+                                .onSuccess {
+                                    isStoppedByUser = true
+                                    launch {
+                                        runCatching { environmentRepository.refreshRuntimeStats() }
+                                    }
+                                    messages.add(UiMessage.Success(message = stopSuccessMsg))
+                                }
+                                .onFailure { error ->
+                                    val reason = error.message?.ifBlank { null }
+                                        ?: error.javaClass.simpleName
+                                    messages.add(
+                                        UiMessage.Error(
+                                            message = stopFailedTemplate.replace("%s", reason),
+                                            error = error,
+                                        ),
+                                    )
+                                }
                         } finally {
                             isStopping = false
+                        }
+                    }
+                }
+            }
+
+            TaskMonitorUiEvent.ResumeTask -> {
+                if (!isResuming && !isStopping) {
+                    isResuming = true
+                    launch {
+                        try {
+                            coordinator.resumeTask(screen.packageName)
+                                .onSuccess {
+                                    isStoppedByUser = false
+                                    observeGeneration++
+                                    messages.add(UiMessage.Success(message = resumeSuccessMsg))
+                                }
+                                .onFailure { error ->
+                                    val reason = error.message?.ifBlank { null }
+                                        ?: error.javaClass.simpleName
+                                    messages.add(
+                                        UiMessage.Error(
+                                            message = resumeFailedTemplate.replace("%s", reason),
+                                            error = error,
+                                        ),
+                                    )
+                                }
+                        } finally {
+                            isResuming = false
                         }
                     }
                 }
@@ -85,7 +136,7 @@ public fun TaskMonitorPresenter(
             TaskMonitorUiEvent.ExportArtifacts -> {
                 if (!isExporting) {
                     isExporting = true
-                    coroutineScope.launch {
+                    launch {
                         try {
                             val targetDir = DexforgePaths.exportDir(screen.taskId)
                             val result = coordinator.exportArtifacts(
@@ -93,13 +144,23 @@ public fun TaskMonitorPresenter(
                                 destinationDir = targetDir,
                             )
                             result.onSuccess { files ->
-                                message = if (files.isNotEmpty()) {
-                                    TaskMonitorMessage.Exported(files.size, targetDir)
+                                if (files.isNotEmpty()) {
+                                    val formatted = exportSuccessTemplate
+                                        .replaceFirst("0", files.size.toString())
+                                        .replace("%s", targetDir)
+                                    messages.add(UiMessage.Success(message = formatted))
                                 } else {
-                                    TaskMonitorMessage.NothingToExport
+                                    messages.add(UiMessage.Warning(message = nothingToExportMsg))
                                 }
                             }.onFailure { error ->
-                                message = TaskMonitorMessage.ExportFailed(error.message)
+                                val reason = error.message?.ifBlank { null }
+                                    ?: error.javaClass.simpleName
+                                messages.add(
+                                    UiMessage.Error(
+                                        message = exportFailedTemplate.replace("%s", reason),
+                                        error = error,
+                                    ),
+                                )
                             }
                         } finally {
                             isExporting = false
@@ -108,9 +169,27 @@ public fun TaskMonitorPresenter(
                 }
             }
 
-            TaskMonitorUiEvent.MessageShown -> {
-                message = null
+            is TaskMonitorUiEvent.ShowMessage -> {
+                messages.add(event.message)
+            }
+
+            is TaskMonitorUiEvent.RemoveMessage -> {
+                messages.removeAll { it.id == event.id }
             }
         }
     }
+
+    return TaskMonitorUiState(
+        packageName = screen.packageName,
+        packageLabel = screen.packageLabel,
+        taskId = screen.taskId,
+        taskDir = screen.taskDir,
+        snapshot = snapshot,
+        isStopping = isStopping,
+        isResuming = isResuming,
+        isExporting = isExporting,
+        isStoppedByUser = isStoppedByUser,
+        messages = messages.toList(),
+        eventSink = wrapEventSink(eventSink),
+    )
 }

@@ -2,6 +2,7 @@ package com.baimsg.ui.tasks.monitor
 
 import androidx.compose.runtime.Stable
 import com.baimsg.data.task.TaskExecutionSnapshot
+import com.baimsg.ui.UiMessage
 import com.slack.circuit.runtime.CircuitUiEvent
 import com.slack.circuit.runtime.CircuitUiState
 
@@ -9,7 +10,7 @@ import com.slack.circuit.runtime.CircuitUiState
  * 脱壳与代码还原任务实时监控界面的响应式 UI 状态契约（Task Monitor UI State）。
  *
  * 遵循 Slack Circuit 单向数据流架构，聚合了当前被监控任务的静态参数、
- * 底层协议轮询引擎发射的权威快照 [snapshot]，以及前端交互状态（停止中、导出中、提示反馈等）。
+ * 底层协议轮询引擎发射的权威快照 [snapshot]，以及前端交互状态（停止中、续跑中、导出中、Toast 消息队列等）。
  */
 @Stable
 public data class TaskMonitorUiState(
@@ -32,49 +33,32 @@ public data class TaskMonitorUiState(
     /**
      * 任务实时执行状态快照；为 null 表示正在等待首帧协议文件解析
      */
-    public val snapshot: TaskExecutionSnapshot?,
+    public val snapshot: TaskExecutionSnapshot? = null,
     /**
      * 是否正在执行强制停止清理操作
      */
-    public val isStopping: Boolean,
+    public val isStopping: Boolean = false,
+    /**
+     * 是否正在重新拉起目标进程以从 checkpoint 断点续跑
+     */
+    public val isResuming: Boolean = false,
     /**
      * 是否正在执行产物提取与导出操作
      */
-    public val isExporting: Boolean,
+    public val isExporting: Boolean = false,
     /**
-     * 停止或导出操作的一次性结果提示；为 null 表示无活跃提示
+     * 用户是否已在当前会话中主动点击「停止任务」终止并清理了注入配置
      */
-    public val message: TaskMonitorMessage?,
+    public val isStoppedByUser: Boolean = false,
+    /**
+     * 界面内通过 [com.baimsg.ui.UiMessageToaster] 呈现的 Toast 消息列表
+     */
+    public val messages: List<UiMessage> = emptyList(),
     /**
      * 状态单向分发下游事件汇
      */
     public val eventSink: (TaskMonitorUiEvent) -> Unit,
 ) : CircuitUiState
-
-/**
- * 任务监控界面的一次性操作结果，文案由 UI 层解析。
- */
-public sealed interface TaskMonitorMessage {
-    /**
-     * 已导出 [count] 个 DEX 文件至 [directory]
-     */
-    public data class Exported(public val count: Int, public val directory: String) : TaskMonitorMessage
-
-    /**
-     * 产物目录中没有可导出的 DEX
-     */
-    public data object NothingToExport : TaskMonitorMessage
-
-    /**
-     * 导出失败，[reason] 为底层异常信息
-     */
-    public data class ExportFailed(public val reason: String?) : TaskMonitorMessage
-
-    /**
-     * 停止任务失败，[reason] 为底层异常信息
-     */
-    public data class StopFailed(public val reason: String?) : TaskMonitorMessage
-}
 
 /**
  * 任务监控界面用户交互事件密封接口。
@@ -86,9 +70,19 @@ public sealed interface TaskMonitorUiEvent : CircuitUiEvent {
     public data object Back : TaskMonitorUiEvent
 
     /**
+     * 点击顶部「配置」按钮，跳转至该应用的脱壳任务配置页
+     */
+    public data object OpenConfig : TaskMonitorUiEvent
+
+    /**
      * 点击强制停止当前脱壳任务进程并清理私有目录配置
      */
     public data object StopTask : TaskMonitorUiEvent
+
+    /**
+     * 点击重新拉起目标应用进程，从现有配置与 checkpoint.json 断点续跑
+     */
+    public data object ResumeTask : TaskMonitorUiEvent
 
     /**
      * 点击导出当前任务已解密/已还原的 DEX 产物至公共存储目录
@@ -96,7 +90,12 @@ public sealed interface TaskMonitorUiEvent : CircuitUiEvent {
     public data object ExportArtifacts : TaskMonitorUiEvent
 
     /**
-     * 结果提示已展示，清除提示状态
+     * 推送一条 [UiMessage] Toast 消息
      */
-    public data object MessageShown : TaskMonitorUiEvent
+    public data class ShowMessage(public val message: UiMessage) : TaskMonitorUiEvent
+
+    /**
+     * 移除已关闭的 [UiMessage] Toast 消息
+     */
+    public data class RemoveMessage(public val id: Long) : TaskMonitorUiEvent
 }
