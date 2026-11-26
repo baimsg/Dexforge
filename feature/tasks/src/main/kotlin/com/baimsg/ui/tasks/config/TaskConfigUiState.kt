@@ -29,6 +29,10 @@ public data class TaskConfigUiState(
      */
     val configLoadVersion: Int = 0,
     /**
+     * 初始沙箱配置探测是否已完成（避免首帧闪烁默认配置后再跳变为已保存配置）
+     */
+    val isConfigLoaded: Boolean = false,
+    /**
      * 当前应用是否已处于系统 `no-dexopt` 免预编译白名单中
      */
     val isAlreadyNoDexopt: Boolean = false,
@@ -36,6 +40,10 @@ public data class TaskConfigUiState(
      * 是否正在仅保存配置到目标应用沙箱目录
      */
     val isSavingConfig: Boolean = false,
+    /**
+     * 是否正在清除目标应用沙箱中的已注入配置
+     */
+    val isCleaningConfig: Boolean = false,
     /**
      * 是否正在执行配置注入与冷启动拉起任务
      */
@@ -68,6 +76,11 @@ public sealed interface TaskConfigUiEvent : CircuitUiEvent {
      * 仅将生成的 [TaskConfig] 保存并注入到目标应用私有目录（不启动目标进程）
      */
     public data class SaveConfig(val config: TaskConfig) : TaskConfigUiEvent
+
+    /**
+     * 清除目标应用私有目录与临时目录中已注入的 `config.json` / `task.json`
+     */
+    public data object CleanConfig : TaskConfigUiEvent
 
     /**
      * 将生成的 [TaskConfig] 保存注入到目标应用私有目录并立即冷启动目标进程

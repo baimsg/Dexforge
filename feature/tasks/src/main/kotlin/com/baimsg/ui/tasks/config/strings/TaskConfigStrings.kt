@@ -80,6 +80,11 @@ internal sealed class TaskConfigStrings : Strings<TaskConfigStrings>(Bindings) {
     data object JsonPreviewDesc : TaskConfigStrings()
     data object CopyJson : TaskConfigStrings()
     data object ConfigLoadedBadge : TaskConfigStrings()
+    data object CleanConfig : TaskConfigStrings()
+    data object ConfigCleanedSuccess : TaskConfigStrings()
+    data object ConfigCleanFailed : TaskConfigStrings()
+    data object GenerateNewTaskId : TaskConfigStrings()
+    data object CustomizedCountBadge : TaskConfigStrings()
     data object ConfigSaveSuccess : TaskConfigStrings()
     data object ConfigSaveFailed : TaskConfigStrings()
     data object TaskStartFailed : TaskConfigStrings()
@@ -94,7 +99,7 @@ internal sealed class TaskConfigStrings : Strings<TaskConfigStrings>(Bindings) {
                 Back -> "返回"
                 ConfigTitle -> "脱壳任务配置"
                 ConfigSubtitle -> "Protocol V1"
-                ConfigResetDefaults -> "重置"
+                ConfigResetDefaults -> "重置默认"
                 System -> "系统"
                 User -> "用户"
                 PackageCopied -> "已复制包名: %s"
@@ -166,6 +171,11 @@ internal sealed class TaskConfigStrings : Strings<TaskConfigStrings>(Bindings) {
                 JsonPreviewDesc -> "检视即将注入到目标沙箱的完整 Protocol V1 配置"
                 CopyJson -> "复制 JSON"
                 ConfigLoadedBadge -> "已加载现有配置"
+                CleanConfig -> "清除配置"
+                ConfigCleanedSuccess -> "已清除注入配置: %s"
+                ConfigCleanFailed -> "清除注入配置失败"
+                GenerateNewTaskId -> "刷新生成新任务 ID"
+                CustomizedCountBadge -> "已自定义 %d 项"
                 ConfigSaveSuccess -> "配置已保存: %s"
                 ConfigSaveFailed -> "保存任务配置失败"
                 TaskStartFailed -> "启动脱壳任务失败"
@@ -180,7 +190,7 @@ internal sealed class TaskConfigStrings : Strings<TaskConfigStrings>(Bindings) {
                 Back -> "返回"
                 ConfigTitle -> "脫殼任務配置"
                 ConfigSubtitle -> "Protocol V1"
-                ConfigResetDefaults -> "重置"
+                ConfigResetDefaults -> "重置預設"
                 System -> "系統"
                 User -> "使用者"
                 PackageCopied -> "已複製套件名稱: %s"
@@ -252,6 +262,11 @@ internal sealed class TaskConfigStrings : Strings<TaskConfigStrings>(Bindings) {
                 JsonPreviewDesc -> "檢視即將注入到目標沙箱的完整 Protocol V1 配置"
                 CopyJson -> "複製 JSON"
                 ConfigLoadedBadge -> "已載入現有配置"
+                CleanConfig -> "清除配置"
+                ConfigCleanedSuccess -> "已清除注入配置: %s"
+                ConfigCleanFailed -> "清除注入配置失敗"
+                GenerateNewTaskId -> "重新整理生成新任務 ID"
+                CustomizedCountBadge -> "已自訂 %d 項"
                 ConfigSaveSuccess -> "配置已儲存: %s"
                 ConfigSaveFailed -> "儲存任務配置失敗"
                 TaskStartFailed -> "啟動脫殼任務失敗"
@@ -266,7 +281,7 @@ internal sealed class TaskConfigStrings : Strings<TaskConfigStrings>(Bindings) {
                 Back -> "Back"
                 ConfigTitle -> "Task Configuration"
                 ConfigSubtitle -> "Protocol V1"
-                ConfigResetDefaults -> "Reset"
+                ConfigResetDefaults -> "Reset Defaults"
                 System -> "System"
                 User -> "User"
                 PackageCopied -> "Copied package: %s"
@@ -338,6 +353,11 @@ internal sealed class TaskConfigStrings : Strings<TaskConfigStrings>(Bindings) {
                 JsonPreviewDesc -> "Inspect the exact Protocol V1 payload to be injected"
                 CopyJson -> "Copy JSON"
                 ConfigLoadedBadge -> "Loaded Existing Config"
+                CleanConfig -> "Clean"
+                ConfigCleanedSuccess -> "Cleaned injected config: %s"
+                ConfigCleanFailed -> "Failed to clean injected config"
+                GenerateNewTaskId -> "Generate new task ID"
+                CustomizedCountBadge -> "%d customized"
                 ConfigSaveSuccess -> "Config saved: %s"
                 ConfigSaveFailed -> "Failed to save task config"
                 TaskStartFailed -> "Failed to start unpacking task"

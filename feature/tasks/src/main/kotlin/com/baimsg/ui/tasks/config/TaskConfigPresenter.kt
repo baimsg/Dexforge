@@ -52,12 +52,16 @@ public fun TaskConfigPresenter(
 
     var loadedConfig by remember { mutableStateOf<TaskConfig?>(null) }
     var configLoadVersion by remember { mutableIntStateOf(0) }
+    var isConfigLoaded by remember { mutableStateOf(false) }
     var isSavingConfig by remember { mutableStateOf(false) }
+    var isCleaningConfig by remember { mutableStateOf(false) }
     var isStartingTask by remember { mutableStateOf(false) }
     val messages = remember { mutableStateListOf<UiMessage>() }
 
     val configSaveSuccessTemplate = TaskConfigStrings.ConfigSaveSuccess.asString("%s")
     val configSaveFailedPrefix = TaskConfigStrings.ConfigSaveFailed.asString()
+    val configCleanedSuccessTemplate = TaskConfigStrings.ConfigCleanedSuccess.asString("%s")
+    val configCleanFailedPrefix = TaskConfigStrings.ConfigCleanFailed.asString()
     val taskStartFailedPrefix = TaskConfigStrings.TaskStartFailed.asString()
     val noDexoptEnabledTemplate = TaskConfigStrings.NoDexoptEnabledSuccess.asString("%s")
     val noDexoptDisabledTemplate = TaskConfigStrings.NoDexoptDisabledSuccess.asString("%s")
@@ -71,6 +75,7 @@ public fun TaskConfigPresenter(
                 configLoadVersion++
             }
         }
+        isConfigLoaded = true
     }
 
     LaunchedEffect(Unit) {
@@ -82,8 +87,48 @@ public fun TaskConfigPresenter(
     val eventSink: CoroutineScope.(TaskConfigUiEvent) -> Unit = { event ->
         when (event) {
             TaskConfigUiEvent.Back -> {
-                if (!isSavingConfig && !isStartingTask) {
+                if (!isSavingConfig && !isCleaningConfig && !isStartingTask) {
                     navigator.pop()
+                }
+            }
+
+            TaskConfigUiEvent.CleanConfig -> {
+                if (!isSavingConfig && !isCleaningConfig && !isStartingTask) {
+                    isCleaningConfig = true
+                    launch {
+                        val pkg = screen.packageName
+                        logI("Cleaning injected task config for $pkg")
+                        val result = coordinator.cleanConfig(pkg)
+                        isCleaningConfig = false
+
+                        if (result.isSuccess) {
+                            loadedConfig = null
+                            launch {
+                                runCatching { environmentRepository.refreshRuntimeStats() }
+                            }
+                            messages.add(
+                                UiMessage.Success(
+                                    message = configCleanedSuccessTemplate.replace("%s", pkg),
+                                ),
+                            )
+                        } else {
+                            val exception = result.exceptionOrNull()
+                            logE("Failed to clean task config for $pkg", exception)
+                            val detail = exception?.message?.ifBlank { null }
+                                ?: exception?.javaClass?.simpleName.orEmpty()
+                            val errorMessage = if (detail.isNotBlank()) {
+                                "$configCleanFailedPrefix: $detail"
+                            } else {
+                                configCleanFailedPrefix
+                            }
+                            messages.add(
+                                UiMessage.Error(
+                                    message = errorMessage,
+                                    error = exception,
+                                ),
+                            )
+                        }
+                    }
                 }
             }
 
@@ -121,7 +166,7 @@ public fun TaskConfigPresenter(
             }
 
             is TaskConfigUiEvent.SaveConfig -> {
-                if (!isSavingConfig && !isStartingTask) {
+                if (!isSavingConfig && !isCleaningConfig && !isStartingTask) {
                     isSavingConfig = true
                     launch {
                         val pkg = screen.packageName
@@ -139,7 +184,9 @@ public fun TaskConfigPresenter(
                         if (result.isSuccess) {
                             val savedPath = result.getOrDefault("")
                             loadedConfig = event.config
-                            runCatching { environmentRepository.probe() }
+                            launch {
+                                runCatching { environmentRepository.refreshRuntimeStats() }
+                            }
                             messages.add(
                                 UiMessage.Success(
                                     message = configSaveSuccessTemplate.replace("%s", savedPath),
@@ -167,7 +214,7 @@ public fun TaskConfigPresenter(
             }
 
             is TaskConfigUiEvent.StartTask -> {
-                if (!isSavingConfig && !isStartingTask) {
+                if (!isSavingConfig && !isCleaningConfig && !isStartingTask) {
                     isStartingTask = true
                     launch {
                         val pkg = screen.packageName
@@ -185,7 +232,9 @@ public fun TaskConfigPresenter(
 
                         if (result.isSuccess) {
                             logI("Task started successfully for $pkg")
-                            runCatching { environmentRepository.probe() }
+                            launch {
+                                runCatching { environmentRepository.refreshRuntimeStats() }
+                            }
                             val taskDir = DexforgePaths.taskDir(event.config.output.root, event.config.task.id)
                             navigator.pop()
                             navigator.goTo(
@@ -232,8 +281,10 @@ public fun TaskConfigPresenter(
         app = app,
         loadedConfig = loadedConfig,
         configLoadVersion = configLoadVersion,
+        isConfigLoaded = isConfigLoaded,
         isAlreadyNoDexopt = isAlreadyNoDexopt,
         isSavingConfig = isSavingConfig,
+        isCleaningConfig = isCleaningConfig,
         isStartingTask = isStartingTask,
         messages = messages.toList(),
         eventSink = wrapEventSink(eventSink),

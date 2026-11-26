@@ -1,8 +1,6 @@
 package com.baimsg.ui.tasks.config
 
 import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -17,8 +15,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,17 +33,15 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -53,13 +49,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontFamily
@@ -97,6 +95,7 @@ import com.baimsg.ui.tasks.config.strings.TaskConfigStrings
 import com.baimsg.ui.theme.DexforgePreviewTheme
 import com.slack.circuit.codegen.annotations.CircuitInject
 import dev.zacsweers.metro.AppScope
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 
 private const val DEFAULT_DISCOVER_RUNTIME_SEC = 260
@@ -118,27 +117,25 @@ private val PrettyTaskJson = Json {
 /**
  * 脱壳与代码还原任务独立配置页（Task Configuration Screen UI）。
  *
- * 完整覆盖 DexForge Protocol V1 规范全部字段，进入页面自动读取目标应用现有 `config.json` 回填表单，
- * 支持左下角「保存配置」仅写入配置、右下角「保存并启动」一键写入并冷启动目标进程。
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @CircuitInject(TaskConfigScreen::class, AppScope::class)
 @Composable
 public fun TaskConfigUi(
     state: TaskConfigUiState,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val focusManager = LocalFocusManager.current
+    val clipboard = LocalClipboard.current
     val scrollState = rememberScrollState()
 
     val packageCopiedTemplate = TaskConfigStrings.PackageCopied.asString("%s")
     val jsonCopiedMessage = TaskConfigStrings.JsonCopied.asString()
 
-    val copyToClipboard: (String, String) -> Unit = { text, toastMsg ->
-        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-        clipboard?.setPrimaryClip(ClipData.newPlainText("DexforgeConfig", text))
+
+    val copyToClipboard: suspend (String, String) -> Unit = { text, toastMsg ->
+        clipboard.setClipEntry(clipEntry = ClipEntry(ClipData.newPlainText("DexforgeConfig", text)))
         state.eventSink(TaskConfigUiEvent.ShowMessage(UiMessage.Success(message = toastMsg)))
     }
 
@@ -154,6 +151,7 @@ public fun TaskConfigUi(
     var targetProcessInput by rememberSaveable(state.packageName) { mutableStateOf(state.packageName) }
     var includeChildProcesses by rememberSaveable { mutableStateOf(false) }
     var customTaskIdInput by rememberSaveable { mutableStateOf("task_${System.currentTimeMillis()}") }
+    var taskIdManuallyEdited by rememberSaveable { mutableStateOf(false) }
     var skipIfCompleted by rememberSaveable { mutableStateOf(false) }
 
     // 3. Discover 全部 9 项参数
@@ -188,6 +186,7 @@ public fun TaskConfigUi(
 
             selectedStage = existing.stages
             customTaskIdInput = existing.task.id
+            taskIdManuallyEdited = false
             skipIfCompleted = existing.task.skipIfCompleted
             targetProcessInput = existing.target.process.orEmpty()
             includeChildProcesses = existing.target.includeChildProcesses
@@ -320,7 +319,45 @@ public fun TaskConfigUi(
         )
     }
 
-    val isBusy = state.isSavingConfig || state.isStartingTask
+    val isBusy = state.isSavingConfig || state.isCleaningConfig || state.isStartingTask
+    val isFormReady = state.isConfigLoaded &&
+            (state.loadedConfig == null || appliedLoadVersion >= state.configLoadVersion)
+
+    // 统计高级协议面板中已偏离默认值的参数项数
+    val customizedAdvancedCount = remember(
+        includeChildProcesses,
+        targetProcessInput,
+        state.packageName,
+        skipIfCompleted,
+        resolvedFirstScanDelaySec,
+        earlyInMemoryCapture,
+        resolvedEarlyCaptureMinSec,
+        resolvedActiveIntervalSec,
+        resolvedIdleIntervalSec,
+        resolvedFinishIdleRounds,
+        resolvedCookieAttempts,
+        resolvedMaxDexRecords,
+        selectedStage,
+        resolvedStallTimeoutSec,
+        parsedDexIds,
+    ) {
+        var count = 0
+        if (includeChildProcesses) count++
+        if (targetProcessInput.trim() != state.packageName) count++
+        if (skipIfCompleted) count++
+        if (resolvedFirstScanDelaySec != DEFAULT_FIRST_SCAN_DELAY_SEC) count++
+        if (earlyInMemoryCapture && resolvedEarlyCaptureMinSec != DEFAULT_EARLY_CAPTURE_MIN_SEC) count++
+        if (resolvedActiveIntervalSec != DEFAULT_ACTIVE_SCAN_INTERVAL_SEC) count++
+        if (resolvedIdleIntervalSec != DEFAULT_IDLE_SCAN_INTERVAL_SEC) count++
+        if (resolvedFinishIdleRounds != DEFAULT_FINISH_IDLE_ROUNDS) count++
+        if (resolvedCookieAttempts != DEFAULT_COOKIE_MAX_ATTEMPTS) count++
+        if (resolvedMaxDexRecords != DEFAULT_MAX_DEX_RECORDS) count++
+        if (selectedStage == TaskConfig.STAGE_RESTORE) {
+            if (resolvedStallTimeoutSec != DEFAULT_STALL_TIMEOUT_SEC) count++
+            if (parsedDexIds.isNotEmpty()) count++
+        }
+        count
+    }
 
     val resetAllToDefaults: () -> Unit = {
         focusManager.clearFocus()
@@ -330,6 +367,7 @@ public fun TaskConfigUi(
         targetProcessInput = state.packageName
         includeChildProcesses = false
         customTaskIdInput = "task_${System.currentTimeMillis()}"
+        taskIdManuallyEdited = false
         skipIfCompleted = false
         earlyInMemoryCapture = true
         earlyCaptureMinInput = DEFAULT_EARLY_CAPTURE_MIN_SEC.toString()
@@ -366,17 +404,18 @@ public fun TaskConfigUi(
                 },
                 title = {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = TaskConfigStrings.ConfigTitle.asString(),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                        )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            Text(
-                                text = TaskConfigStrings.ConfigTitle.asString(),
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                            )
                             Surface(
-                                shape = 6.dp.roundedShape,
+                                shape = 5.dp.roundedShape,
                                 color = MaterialTheme.colorScheme.secondaryContainer,
                             ) {
                                 Text(
@@ -384,34 +423,56 @@ public fun TaskConfigUi(
                                     style = MaterialTheme.typography.labelSmall,
                                     fontFamily = FontFamily.Monospace,
                                     color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
                                 )
                             }
-                        }
-                        if (state.loadedConfig != null) {
-                            Text(
-                                text = TaskConfigStrings.ConfigLoadedBadge.asString(),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
+                            if (state.loadedConfig != null) {
+                                Text(
+                                    text = TaskConfigStrings.ConfigLoadedBadge.asString(),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                )
+                            }
                         }
                     }
                 },
                 actions = {
-                    TextButton(
-                        enabled = !isBusy,
-                        onClick = resetAllToDefaults,
+                    FilledTonalButton(
+                        enabled = !isBusy && isFormReady,
+                        onClick = {
+                            focusManager.clearFocus()
+                            state.eventSink(TaskConfigUiEvent.SaveConfig(currentTaskConfig))
+                        },
+                        shape = 10.dp.roundedShape,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                        modifier = Modifier
+                            .padding(end = 8.dp)
+                            .height(36.dp),
                     ) {
-                        Icon(
-                            imageVector = BmIcons.Refresh,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = TaskConfigStrings.ConfigResetDefaults.asString(),
-                            style = MaterialTheme.typography.labelLarge,
-                        )
+                        if (state.isSavingConfig) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(14.dp),
+                                strokeWidth = 2.dp,
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = TaskConfigStrings.SavingConfig.asString(),
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                        } else {
+                            Icon(
+                                imageVector = BmIcons.SaveAs,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(
+                                text = TaskConfigStrings.SaveConfig.asString(),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
                     }
                 },
             )
@@ -431,78 +492,54 @@ public fun TaskConfigUi(
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
                     )
 
-                    Row(
+                    Button(
+                        enabled = !isBusy && isFormReady,
+                        onClick = {
+                            focusManager.clearFocus()
+                            // 若当前回填了旧配置且用户未手动指定 task.id，在「保存并启动」时自动刷新 task.id 避免复用已完成的旧目录
+                            val configToLaunch = if (
+                                state.loadedConfig != null &&
+                                !taskIdManuallyEdited &&
+                                customTaskIdInput.trim() == state.loadedConfig.task.id
+                            ) {
+                                val freshTaskId = "task_${System.currentTimeMillis()}"
+                                customTaskIdInput = freshTaskId
+                                currentTaskConfig.copy(
+                                    task = currentTaskConfig.task.copy(id = freshTaskId),
+                                )
+                            } else {
+                                currentTaskConfig
+                            }
+                            state.eventSink(TaskConfigUiEvent.StartTask(configToLaunch))
+                        },
+                        shape = 12.dp.roundedShape,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                            .height(48.dp),
                     ) {
-                        OutlinedButton(
-                            enabled = !isBusy,
-                            onClick = {
-                                focusManager.clearFocus()
-                                state.eventSink(TaskConfigUiEvent.SaveConfig(currentTaskConfig))
-                            },
-                            shape = 12.dp.roundedShape,
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(46.dp),
-                        ) {
-                            if (state.isSavingConfig) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(16.dp),
-                                    strokeWidth = 2.dp,
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(TaskConfigStrings.SavingConfig.asString())
-                            } else {
-                                Icon(
-                                    imageVector = BmIcons.SaveAs,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(17.dp),
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = TaskConfigStrings.SaveConfig.asString(),
-                                    fontWeight = FontWeight.Medium,
-                                )
-                            }
-                        }
-
-                        Button(
-                            enabled = !isBusy,
-                            onClick = {
-                                focusManager.clearFocus()
-                                state.eventSink(TaskConfigUiEvent.StartTask(currentTaskConfig))
-                            },
-                            shape = 12.dp.roundedShape,
-                            modifier = Modifier
-                                .weight(1.45f)
-                                .height(46.dp),
-                        ) {
-                            if (state.isStartingTask) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
-                                    strokeWidth = 2.dp,
-                                    color = MaterialTheme.colorScheme.onPrimary,
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = TaskConfigStrings.StartingTask.asString(),
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = BmIcons.PlayArrow,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = TaskConfigStrings.SaveAndStartTask.asString(),
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                            }
+                        if (state.isStartingTask) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = TaskConfigStrings.StartingTask.asString(),
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        } else {
+                            Icon(
+                                imageVector = BmIcons.PlayArrow,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = TaskConfigStrings.SaveAndStartTask.asString(),
+                                fontWeight = FontWeight.SemiBold,
+                            )
                         }
                     }
                 }
@@ -514,299 +551,328 @@ public fun TaskConfigUi(
                 .fillMaxSize()
                 .padding(contentPadding),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .overScrollVertical(
-                        scrollEasing = { x1, x2 ->
-                            parabolaScrollEasing(
-                                currentOffset = x1,
-                                newOffset = x2,
-                                density = density.density,
-                            )
+            if (isFormReady) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .overScrollVertical(
+                            scrollEasing = { x1, x2 ->
+                                parabolaScrollEasing(
+                                    currentOffset = x1,
+                                    newOffset = x2,
+                                    density = density.density,
+                                )
+                            },
+                        )
+                        .verticalScroll(scrollState)
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    // 1. 顶部一体式「目标应用详情 + no-dexopt 实时免编译策略 + 重置/清除操作栏」卡片
+                    TargetAppAndPolicyHeaderCard(
+                        packageName = state.packageName,
+                        app = state.app,
+                        isAlreadyNoDexopt = state.isAlreadyNoDexopt,
+                        hasLoadedConfig = state.loadedConfig != null,
+                        isCleaningConfig = state.isCleaningConfig,
+                        actionsEnabled = !isBusy,
+                        onCopyContent = { pkg ->
+                            scope.launch {
+                                copyToClipboard(pkg, packageCopiedTemplate.replace("%s", pkg))
+                            }
+                        },
+                        onToggleNoDexopt = { enabled ->
+                            state.eventSink(TaskConfigUiEvent.ToggleNoDexopt(enabled))
+                        },
+                        onResetDefaults = resetAllToDefaults,
+                        onCleanConfig = {
+                            focusManager.clearFocus()
+                            state.eventSink(TaskConfigUiEvent.CleanConfig)
                         },
                     )
-                    .verticalScroll(scrollState)
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                // 1. 顶部一体式「目标应用详情 + no-dexopt 实时免编译策略」卡片
-                TargetAppAndPolicyHeaderCard(
-                    packageName = state.packageName,
-                    app = state.app,
-                    isAlreadyNoDexopt = state.isAlreadyNoDexopt,
-                    onCopyPackageName = { pkg ->
-                        copyToClipboard(pkg, packageCopiedTemplate.replace("%s", pkg))
-                    },
-                    onToggleNoDexopt = { enabled ->
-                        state.eventSink(TaskConfigUiEvent.ToggleNoDexopt(enabled))
-                    },
-                )
 
-                // 2. 执行阶段与超时预算卡片（Discover 与 Restore 两个阶段的 max_runtime_ms 独立可控）
-                ConfigSectionCard(
-                    title = TaskConfigStrings.ActiveStage.asString(),
-                    icon = BmIcons.Memory,
-                    protocolTag = "stages",
-                ) {
-                    StageOptionCard(
-                        title = TaskConfigStrings.StageDiscover.asString(),
-                        description = TaskConfigStrings.StageDiscoverDesc.asString(),
+                    // 2. 执行阶段与超时预算卡片（Discover 与 Restore 两个阶段的 max_runtime_ms 独立可控）
+                    ConfigSectionCard(
+                        title = TaskConfigStrings.ActiveStage.asString(),
                         icon = BmIcons.Memory,
-                        protocolValue = TaskConfig.STAGE_DISCOVER,
-                        selected = selectedStage == TaskConfig.STAGE_DISCOVER,
-                        onClick = { selectedStage = TaskConfig.STAGE_DISCOVER },
-                    )
+                        protocolTag = "stages",
+                    ) {
+                        StageOptionCard(
+                            title = TaskConfigStrings.StageDiscover.asString(),
+                            description = TaskConfigStrings.StageDiscoverDesc.asString(),
+                            icon = BmIcons.Memory,
+                            protocolValue = TaskConfig.STAGE_DISCOVER,
+                            selected = selectedStage == TaskConfig.STAGE_DISCOVER,
+                            onClick = { selectedStage = TaskConfig.STAGE_DISCOVER },
+                        )
 
-                    StageOptionCard(
-                        title = TaskConfigStrings.StageRestore.asString(),
-                        description = TaskConfigStrings.StageRestoreDesc.asString(),
-                        icon = BmIcons.Security,
-                        protocolValue = TaskConfig.STAGE_RESTORE,
-                        selected = selectedStage == TaskConfig.STAGE_RESTORE,
-                        onClick = { selectedStage = TaskConfig.STAGE_RESTORE },
-                    )
+                        StageOptionCard(
+                            title = TaskConfigStrings.StageRestore.asString(),
+                            description = TaskConfigStrings.StageRestoreDesc.asString(),
+                            icon = BmIcons.Security,
+                            protocolValue = TaskConfig.STAGE_RESTORE,
+                            selected = selectedStage == TaskConfig.STAGE_RESTORE,
+                            onClick = { selectedStage = TaskConfig.STAGE_RESTORE },
+                        )
 
-                    HorizontalDivider(
-                        thickness = 0.5.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                    )
+                        HorizontalDivider(
+                            thickness = 0.5.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                        )
 
-                    // Discover 阶段独立超时预算 (discover.max_runtime_ms)
-                    CompactNumberParameterRow(
-                        label = TaskConfigStrings.DiscoverMaxRuntimeSec.asString(),
-                        protocolKey = "discover.max_runtime_ms",
-                        inputValue = discoverRuntimeInput,
-                        defaultVal = DEFAULT_DISCOVER_RUNTIME_SEC,
-                        unitSuffix = "s",
-                        presets = listOf(60, 180, 260, 600),
-                        onInputChange = { discoverRuntimeInput = it },
-                    )
+                        // Discover 阶段独立超时预算 (discover.max_runtime_ms)
+                        CompactNumberParameterRow(
+                            label = TaskConfigStrings.DiscoverMaxRuntimeSec.asString(),
+                            protocolKey = "discover.max_runtime_ms",
+                            inputValue = discoverRuntimeInput,
+                            defaultVal = DEFAULT_DISCOVER_RUNTIME_SEC,
+                            unitSuffix = "s",
+                            presets = listOf(60, 180, 260, 600),
+                            onInputChange = { discoverRuntimeInput = it },
+                        )
 
-                    // Restore 阶段独立超时预算 (restore.execution.max_runtime_ms)
+                        // Restore 阶段独立超时预算 (restore.execution.max_runtime_ms)
+                        AnimatedVisibility(
+                            visible = selectedStage == TaskConfig.STAGE_RESTORE,
+                            enter = fadeIn() + expandVertically(),
+                            exit = fadeOut() + shrinkVertically(),
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                HorizontalDivider(
+                                    thickness = 0.5.dp,
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+                                )
+                                CompactNumberParameterRow(
+                                    label = TaskConfigStrings.RestoreMaxRuntimeSec.asString(),
+                                    protocolKey = "restore.execution.max_runtime_ms",
+                                    inputValue = restoreRuntimeInput,
+                                    defaultVal = DEFAULT_RESTORE_RUNTIME_SEC,
+                                    unitSuffix = "s",
+                                    presets = listOf(180, 300, 600, 1200),
+                                    onInputChange = { restoreRuntimeInput = it },
+                                )
+                            }
+                        }
+                    }
+
+                    // 3. Discover 核心策略卡片
+                    ConfigSectionCard(
+                        title = TaskConfigStrings.DiscoverCoreSection.asString(),
+                        icon = BmIcons.Memory,
+                        protocolTag = "discover",
+                    ) {
+                        DetailedSwitchRow(
+                            title = TaskConfigStrings.DiscoverEarlyCapture.asString(),
+                            description = TaskConfigStrings.DiscoverEarlyCaptureDesc.asString(),
+                            protocolKey = "discover.early_in_memory_capture",
+                            checked = earlyInMemoryCapture,
+                            onCheckedChange = { earlyInMemoryCapture = it },
+                        )
+                    }
+
+                    // 4. Restore 核心策略与运行时保护卡片（选中 Restore 时平滑展开）
                     AnimatedVisibility(
                         visible = selectedStage == TaskConfig.STAGE_RESTORE,
                         enter = fadeIn() + expandVertically(),
                         exit = fadeOut() + shrinkVertically(),
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            HorizontalDivider(
-                                thickness = 0.5.dp,
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                            )
-                            CompactNumberParameterRow(
-                                label = TaskConfigStrings.RestoreMaxRuntimeSec.asString(),
-                                protocolKey = "restore.execution.max_runtime_ms",
-                                inputValue = restoreRuntimeInput,
-                                defaultVal = DEFAULT_RESTORE_RUNTIME_SEC,
-                                unitSuffix = "s",
-                                presets = listOf(180, 300, 600, 1200),
-                                onInputChange = { restoreRuntimeInput = it },
-                            )
-                        }
-                    }
-                }
-
-                // 3. Discover 核心策略卡片
-                ConfigSectionCard(
-                    title = TaskConfigStrings.DiscoverCoreSection.asString(),
-                    icon = BmIcons.Memory,
-                    protocolTag = "discover",
-                ) {
-                    DetailedSwitchRow(
-                        title = TaskConfigStrings.DiscoverEarlyCapture.asString(),
-                        description = TaskConfigStrings.DiscoverEarlyCaptureDesc.asString(),
-                        protocolKey = "discover.early_in_memory_capture",
-                        checked = earlyInMemoryCapture,
-                        onCheckedChange = { earlyInMemoryCapture = it },
-                    )
-                }
-
-                // 4. Restore 核心策略与运行时保护卡片（选中 Restore 时平滑展开）
-                AnimatedVisibility(
-                    visible = selectedStage == TaskConfig.STAGE_RESTORE,
-                    enter = fadeIn() + expandVertically(),
-                    exit = fadeOut() + shrinkVertically(),
-                ) {
-                    ConfigSectionCard(
-                        title = TaskConfigStrings.RestoreCoreSection.asString(),
-                        icon = BmIcons.Security,
-                        protocolTag = "restore",
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(
-                                text = TaskConfigStrings.RestoreCandidateMode.asString(),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Medium,
-                            )
-                            ProtocolKeyBadge(keyName = "restore.selection.candidate_mode")
-                        }
-
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ConfigSectionCard(
+                            title = TaskConfigStrings.RestoreCoreSection.asString(),
+                            icon = BmIcons.Security,
+                            protocolTag = "restore",
                         ) {
-                            SelectableOptionPill(
-                                label = TaskConfigStrings.RestoreModeDeclaredAll.asString(),
-                                selected = candidateMode == RestoreSelection.MODE_DECLARED_ALL,
-                                onClick = { candidateMode = RestoreSelection.MODE_DECLARED_ALL },
-                            )
-                            SelectableOptionPill(
-                                label = TaskConfigStrings.RestoreModeStub.asString(),
-                                selected = candidateMode == RestoreSelection.MODE_STUB,
-                                onClick = { candidateMode = RestoreSelection.MODE_STUB },
-                            )
-                        }
-
-                        Text(
-                            text = if (candidateMode == RestoreSelection.MODE_DECLARED_ALL) {
-                                TaskConfigStrings.RestoreModeDeclaredAllDesc.asString()
-                            } else {
-                                TaskConfigStrings.RestoreModeStubDesc.asString()
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-
-                        // 当选择 stub 模式时，允许细粒度多选 stubKinds（nop / goto / return）
-                        AnimatedVisibility(
-                            visible = candidateMode == RestoreSelection.MODE_STUB,
-                            enter = fadeIn() + expandVertically(),
-                            exit = fadeOut() + shrinkVertically(),
-                        ) {
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
-                                modifier = Modifier.padding(top = 2.dp),
-                            ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(
-                                    text = TaskConfigStrings.RestoreStubKinds.asString(),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    text = TaskConfigStrings.RestoreCandidateMode.asString(),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium,
                                 )
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    RestoreSelection.DEFAULT_STUB_KINDS.forEach { kind ->
-                                        val isKindSelected = kind in selectedStubKinds
-                                        SelectableOptionPill(
-                                            label = kind,
-                                            selected = isKindSelected,
-                                            monospace = true,
-                                            onClick = {
-                                                selectedStubKinds = if (isKindSelected) {
-                                                    if (selectedStubKinds.size > 1) {
-                                                        selectedStubKinds - kind
+                                ProtocolKeyBadge(keyName = "restore.selection.candidate_mode")
+                            }
+
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                SelectableOptionPill(
+                                    label = TaskConfigStrings.RestoreModeDeclaredAll.asString(),
+                                    selected = candidateMode == RestoreSelection.MODE_DECLARED_ALL,
+                                    onClick = { candidateMode = RestoreSelection.MODE_DECLARED_ALL },
+                                )
+                                SelectableOptionPill(
+                                    label = TaskConfigStrings.RestoreModeStub.asString(),
+                                    selected = candidateMode == RestoreSelection.MODE_STUB,
+                                    onClick = { candidateMode = RestoreSelection.MODE_STUB },
+                                )
+                            }
+
+                            Text(
+                                text = if (candidateMode == RestoreSelection.MODE_DECLARED_ALL) {
+                                    TaskConfigStrings.RestoreModeDeclaredAllDesc.asString()
+                                } else {
+                                    TaskConfigStrings.RestoreModeStubDesc.asString()
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+
+                            // 当选择 stub 模式时，允许细粒度多选 stubKinds（nop / goto / return）
+                            AnimatedVisibility(
+                                visible = candidateMode == RestoreSelection.MODE_STUB,
+                                enter = fadeIn() + expandVertically(),
+                                exit = fadeOut() + shrinkVertically(),
+                            ) {
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                    modifier = Modifier.padding(top = 2.dp),
+                                ) {
+                                    Text(
+                                        text = TaskConfigStrings.RestoreStubKinds.asString(),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        RestoreSelection.DEFAULT_STUB_KINDS.forEach { kind ->
+                                            val isKindSelected = kind in selectedStubKinds
+                                            SelectableOptionPill(
+                                                label = kind,
+                                                selected = isKindSelected,
+                                                monospace = true,
+                                                onClick = {
+                                                    selectedStubKinds = if (isKindSelected) {
+                                                        if (selectedStubKinds.size > 1) {
+                                                            selectedStubKinds - kind
+                                                        } else {
+                                                            selectedStubKinds
+                                                        }
                                                     } else {
-                                                        selectedStubKinds
+                                                        selectedStubKinds + kind
                                                     }
-                                                } else {
-                                                    selectedStubKinds + kind
-                                                }
-                                            },
-                                        )
+                                                },
+                                            )
+                                        }
                                     }
                                 }
                             }
+
+                            HorizontalDivider(
+                                thickness = 0.5.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                            )
+
+                            DetailedSwitchRow(
+                                title = TaskConfigStrings.RestoreIncludeConstructors.asString(),
+                                description = TaskConfigStrings.RestoreIncludeConstructorsDesc.asString(),
+                                protocolKey = "restore.execution.include_constructors",
+                                checked = includeConstructors,
+                                onCheckedChange = { includeConstructors = it },
+                            )
+
+                            DetailedSwitchRow(
+                                title = TaskConfigStrings.RestoreInitializeClasses.asString(),
+                                description = TaskConfigStrings.RestoreInitializeClassesDesc.asString(),
+                                protocolKey = "restore.execution.initialize_classes",
+                                checked = initializeClasses,
+                                onCheckedChange = { initializeClasses = it },
+                            )
+
+                            HorizontalDivider(
+                                thickness = 0.5.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                            )
+
+                            Text(
+                                text = TaskConfigStrings.RestoreProtectionSection.asString(),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+
+                            DetailedSwitchRow(
+                                title = TaskConfigStrings.RestoreProtectJavaTermination.asString(),
+                                description = TaskConfigStrings.RestoreProtectJavaTerminationDesc.asString(),
+                                protocolKey = "restore.protection.java_termination",
+                                checked = protectJavaTermination,
+                                onCheckedChange = { protectJavaTermination = it },
+                            )
+
+                            DetailedSwitchRow(
+                                title = TaskConfigStrings.RestoreProtectUncaughtException.asString(),
+                                description = TaskConfigStrings.RestoreProtectUncaughtExceptionDesc.asString(),
+                                protocolKey = "restore.protection.uncaught_exception",
+                                checked = protectUncaughtException,
+                                onCheckedChange = { protectUncaughtException = it },
+                            )
                         }
-
-                        HorizontalDivider(
-                            thickness = 0.5.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                        )
-
-                        DetailedSwitchRow(
-                            title = TaskConfigStrings.RestoreIncludeConstructors.asString(),
-                            description = TaskConfigStrings.RestoreIncludeConstructorsDesc.asString(),
-                            protocolKey = "restore.execution.include_constructors",
-                            checked = includeConstructors,
-                            onCheckedChange = { includeConstructors = it },
-                        )
-
-                        DetailedSwitchRow(
-                            title = TaskConfigStrings.RestoreInitializeClasses.asString(),
-                            description = TaskConfigStrings.RestoreInitializeClassesDesc.asString(),
-                            protocolKey = "restore.execution.initialize_classes",
-                            checked = initializeClasses,
-                            onCheckedChange = { initializeClasses = it },
-                        )
-
-                        HorizontalDivider(
-                            thickness = 0.5.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                        )
-
-                        Text(
-                            text = TaskConfigStrings.RestoreProtectionSection.asString(),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-
-                        DetailedSwitchRow(
-                            title = TaskConfigStrings.RestoreProtectJavaTermination.asString(),
-                            description = TaskConfigStrings.RestoreProtectJavaTerminationDesc.asString(),
-                            protocolKey = "restore.protection.java_termination",
-                            checked = protectJavaTermination,
-                            onCheckedChange = { protectJavaTermination = it },
-                        )
-
-                        DetailedSwitchRow(
-                            title = TaskConfigStrings.RestoreProtectUncaughtException.asString(),
-                            description = TaskConfigStrings.RestoreProtectUncaughtExceptionDesc.asString(),
-                            protocolKey = "restore.protection.uncaught_exception",
-                            checked = protectUncaughtException,
-                            onCheckedChange = { protectUncaughtException = it },
-                        )
                     }
+
+                    // 5. 可折叠「高级协议参数」面板（100% 覆盖剩余全部协议字段）
+                    FullAdvancedOptionsCard(
+                        expanded = advancedExpanded,
+                        onToggleExpanded = { advancedExpanded = !advancedExpanded },
+                        customizedCount = customizedAdvancedCount,
+                        packageName = state.packageName,
+                        selectedStage = selectedStage,
+                        earlyInMemoryCapture = earlyInMemoryCapture,
+                        targetProcessInput = targetProcessInput,
+                        onTargetProcessChange = { targetProcessInput = it },
+                        includeChildProcesses = includeChildProcesses,
+                        onIncludeChildProcessesChange = { includeChildProcesses = it },
+                        customTaskIdInput = customTaskIdInput,
+                        onCustomTaskIdChange = {
+                            customTaskIdInput = it
+                            taskIdManuallyEdited = true
+                        },
+                        onGenerateNewTaskId = {
+                            customTaskIdInput = "task_${System.currentTimeMillis()}"
+                            taskIdManuallyEdited = true
+                        },
+                        skipIfCompleted = skipIfCompleted,
+                        onSkipIfCompletedChange = { skipIfCompleted = it },
+                        firstScanDelayInput = firstScanDelayInput,
+                        onFirstScanDelayChange = { firstScanDelayInput = it },
+                        earlyCaptureMinInput = earlyCaptureMinInput,
+                        onEarlyCaptureMinChange = { earlyCaptureMinInput = it },
+                        activeScanIntervalInput = activeScanIntervalInput,
+                        onActiveScanIntervalChange = { activeScanIntervalInput = it },
+                        idleScanIntervalInput = idleScanIntervalInput,
+                        onIdleScanIntervalChange = { idleScanIntervalInput = it },
+                        finishIdleRoundsInput = finishIdleRoundsInput,
+                        onFinishIdleRoundsChange = { finishIdleRoundsInput = it },
+                        cookieMaxAttemptsInput = cookieMaxAttemptsInput,
+                        onCookieMaxAttemptsChange = { cookieMaxAttemptsInput = it },
+                        maxDexRecordsInput = maxDexRecordsInput,
+                        onMaxDexRecordsChange = { maxDexRecordsInput = it },
+                        stallTimeoutInput = stallTimeoutInput,
+                        onStallTimeoutChange = { stallTimeoutInput = it },
+                        dexIdsInput = dexIdsInput,
+                        onDexIdsChange = { dexIdsInput = it },
+                    )
+
+                    // 6. 可折叠「协议 JSON 实时预览 (task.json)」面板（仅展开或复制时按需序列化）
+                    val formattedJson = remember(currentTaskConfig, jsonPreviewExpanded) {
+                        if (jsonPreviewExpanded) {
+                            PrettyTaskJson.encodeToString(TaskConfig.serializer(), currentTaskConfig)
+                        } else {
+                            ""
+                        }
+                    }
+                    ProtocolJsonPreviewCard(
+                        expanded = jsonPreviewExpanded,
+                        onToggleExpanded = { jsonPreviewExpanded = !jsonPreviewExpanded },
+                        jsonText = formattedJson,
+                        onCopyJson = {
+                            scope.launch {
+                                val jsonToCopy = formattedJson.ifEmpty {
+                                    PrettyTaskJson.encodeToString(TaskConfig.serializer(), currentTaskConfig)
+                                }
+                                copyToClipboard(jsonToCopy, jsonCopiedMessage)
+                            }
+                        },
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
                 }
-
-                // 5. 可折叠「高级协议参数」面板（100% 覆盖剩余全部协议字段）
-                FullAdvancedOptionsCard(
-                    expanded = advancedExpanded,
-                    onToggleExpanded = { advancedExpanded = !advancedExpanded },
-                    packageName = state.packageName,
-                    selectedStage = selectedStage,
-                    earlyInMemoryCapture = earlyInMemoryCapture,
-                    targetProcessInput = targetProcessInput,
-                    onTargetProcessChange = { targetProcessInput = it },
-                    includeChildProcesses = includeChildProcesses,
-                    onIncludeChildProcessesChange = { includeChildProcesses = it },
-                    customTaskIdInput = customTaskIdInput,
-                    onCustomTaskIdChange = { customTaskIdInput = it },
-                    skipIfCompleted = skipIfCompleted,
-                    onSkipIfCompletedChange = { skipIfCompleted = it },
-                    firstScanDelayInput = firstScanDelayInput,
-                    onFirstScanDelayChange = { firstScanDelayInput = it },
-                    earlyCaptureMinInput = earlyCaptureMinInput,
-                    onEarlyCaptureMinChange = { earlyCaptureMinInput = it },
-                    activeScanIntervalInput = activeScanIntervalInput,
-                    onActiveScanIntervalChange = { activeScanIntervalInput = it },
-                    idleScanIntervalInput = idleScanIntervalInput,
-                    onIdleScanIntervalChange = { idleScanIntervalInput = it },
-                    finishIdleRoundsInput = finishIdleRoundsInput,
-                    onFinishIdleRoundsChange = { finishIdleRoundsInput = it },
-                    cookieMaxAttemptsInput = cookieMaxAttemptsInput,
-                    onCookieMaxAttemptsChange = { cookieMaxAttemptsInput = it },
-                    maxDexRecordsInput = maxDexRecordsInput,
-                    onMaxDexRecordsChange = { maxDexRecordsInput = it },
-                    stallTimeoutInput = stallTimeoutInput,
-                    onStallTimeoutChange = { stallTimeoutInput = it },
-                    dexIdsInput = dexIdsInput,
-                    onDexIdsChange = { dexIdsInput = it },
-                )
-
-                // 6. 可折叠「协议 JSON 实时预览 (task.json)」面板
-                val formattedJson = remember(currentTaskConfig) {
-                    PrettyTaskJson.encodeToString(TaskConfig.serializer(), currentTaskConfig)
-                }
-                ProtocolJsonPreviewCard(
-                    expanded = jsonPreviewExpanded,
-                    onToggleExpanded = { jsonPreviewExpanded = !jsonPreviewExpanded },
-                    jsonText = formattedJson,
-                    onCopyJson = {
-                        copyToClipboard(formattedJson, jsonCopiedMessage)
-                    },
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
             }
 
             // 统一使用项目自有的 Sonner 风格 UiMessageToaster
@@ -825,6 +891,7 @@ public fun TaskConfigUi(
 private fun FullAdvancedOptionsCard(
     expanded: Boolean,
     onToggleExpanded: () -> Unit,
+    customizedCount: Int,
     packageName: String,
     selectedStage: String,
     earlyInMemoryCapture: Boolean,
@@ -834,6 +901,7 @@ private fun FullAdvancedOptionsCard(
     onIncludeChildProcessesChange: (Boolean) -> Unit,
     customTaskIdInput: String,
     onCustomTaskIdChange: (String) -> Unit,
+    onGenerateNewTaskId: () -> Unit,
     skipIfCompleted: Boolean,
     onSkipIfCompletedChange: (Boolean) -> Unit,
     firstScanDelayInput: String,
@@ -893,11 +961,29 @@ private fun FullAdvancedOptionsCard(
                         modifier = Modifier.size(18.dp),
                     )
                     Column {
-                        Text(
-                            text = TaskConfigStrings.AdvancedOptions.asString(),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                text = TaskConfigStrings.AdvancedOptions.asString(),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            if (customizedCount > 0) {
+                                Surface(
+                                    shape = 6.dp.roundedShape,
+                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                ) {
+                                    Text(
+                                        text = TaskConfigStrings.CustomizedCountBadge.asString(customizedCount),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    )
+                                }
+                            }
+                        }
                         Text(
                             text = TaskConfigStrings.AdvancedOptionsDesc.asString(),
                             style = MaterialTheme.typography.bodySmall,
@@ -1011,6 +1097,20 @@ private fun FullAdvancedOptionsCard(
                             textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                             keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+                            trailingIcon = {
+                                IconButton(
+                                    onClick = {
+                                        focusManager.clearFocus()
+                                        onGenerateNewTaskId()
+                                    },
+                                ) {
+                                    Icon(
+                                        imageVector = BmIcons.Refresh,
+                                        contentDescription = TaskConfigStrings.GenerateNewTaskId.asString(),
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            },
                             shape = 10.dp.roundedShape,
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -1186,6 +1286,7 @@ private fun TaskConfigUiPreview() {
             state = TaskConfigUiState(
                 packageName = AppInfo.PREVIEW.packageName,
                 app = AppInfo.PREVIEW,
+                isConfigLoaded = true,
                 isAlreadyNoDexopt = true,
                 eventSink = {},
             ),

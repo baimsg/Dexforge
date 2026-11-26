@@ -102,6 +102,7 @@ public object BmIcons {
     public val KeyboardArrowUp: ImageVector = Icons.Rounded.KeyboardArrowUp
     public val Code: ImageVector = Icons.Rounded.Code
     public val SaveAs: ImageVector = Icons.Outlined.SaveAs
+    public val CleaningServices: ImageVector = Icons.Outlined.CleaningServices
     public val CloseFullscreen: ImageVector = Icons.Outlined.CloseFullscreen
     public val BatterySaver: ImageVector = Icons.Default.BatterySaver
 
