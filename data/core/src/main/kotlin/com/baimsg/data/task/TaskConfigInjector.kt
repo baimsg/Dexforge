@@ -179,9 +179,17 @@ public class TaskConfigInjector {
         runCatching {
             require(packageName.isNotBlank()) { "PackageName cannot be blank" }
 
-            val targetDir = "$dataDirPrefix/$packageName/dexforge"
-            if (RootFileUtils.exists(targetDir)) {
-                RootFileUtils.delete(targetDir).getOrThrow()
+            val candidateTargets = listOf(
+                "$dataDirPrefix/$packageName/dexforge",
+                "/data/user/0/$packageName/dexforge",
+                "/data/data/$packageName/dexforge",
+                "/data/local/tmp/dexforge/$packageName.json",
+            ).distinct()
+
+            for (target in candidateTargets) {
+                if (RootFileUtils.exists(target)) {
+                    RootFileUtils.delete(target).getOrThrow()
+                }
             }
         }
     }

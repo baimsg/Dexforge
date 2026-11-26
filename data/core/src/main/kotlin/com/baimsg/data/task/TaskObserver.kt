@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.serialization.json.Json
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * 任务运行时执行状态完整快照。
@@ -183,7 +184,7 @@ public class TaskObserver {
                 break
             }
 
-            delay(pollIntervalMs)
+            delay(pollIntervalMs.milliseconds)
         }
     }.flowOn(Dispatchers.IO)
 }

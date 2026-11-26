@@ -222,6 +222,7 @@ public class EnvironmentRepository(
             }
             if (enabled) {
                 PolicyManager.enableNoDexopt(packageName).getOrThrow()
+                runCatching { PolicyManager.resetCompilerFilterToVerify(packageName) }
             } else {
                 PolicyManager.disableNoDexopt(packageName).getOrThrow()
             }
@@ -233,6 +234,27 @@ public class EnvironmentRepository(
                 probe(includeRootStats = true)
             }
             packageName in updatedPackages
+        }
+    }
+
+    /**
+     * 轻量刷新运行时动态统计项（免编译白名单、活跃注入配置数、累计任务目录数），
+     * 复用已缓存的系统固件补丁 SHA-256 校验结果，避免重复计算大文件哈希导致界面阻塞。
+     */
+    public suspend fun refreshRuntimeStats(): DexforgeEnvironment = withContext(dispatchers.io) {
+        val currentEnv = _environment.value ?: return@withContext probe()
+        if (!RootAccess.isGranted()) return@withContext currentEnv
+
+        val noDexoptPackages = PolicyManager.listNoDexoptPackages().getOrDefault(currentEnv.noDexoptPackages)
+        val activeConfigsCount = countFiles(DexforgePaths.INJECTED_CONFIG_GLOB)
+        val totalTasksCount = countFiles(DexforgePaths.ALL_TASK_DIRS_GLOB)
+
+        currentEnv.copy(
+            noDexoptPackages = noDexoptPackages,
+            activeConfigsCount = activeConfigsCount,
+            totalTasksCount = totalTasksCount,
+        ).also {
+            _environment.value = it
         }
     }
 

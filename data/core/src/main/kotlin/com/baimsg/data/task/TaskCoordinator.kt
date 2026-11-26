@@ -85,6 +85,7 @@ public class TaskCoordinator(
                     if (!PolicyManager.isNoDexoptEnabled(packageName)) {
                         PolicyManager.enableNoDexopt(packageName).getOrThrow()
                     }
+                    PolicyManager.resetCompilerFilterToVerify(packageName)
                 }.onFailure { err ->
                     logW("Failed to configure no-dexopt policy during saveConfig: ${err.message}")
                 }
@@ -95,6 +96,23 @@ public class TaskCoordinator(
                 config = config,
                 targetUid = targetUid,
             ).getOrThrow()
+        }
+    }
+
+    /**
+     * 清除目标应用私有目录与回退路径中已注入的脱壳任务配置。
+     *
+     * @param packageName 目标应用包名
+     */
+    public suspend fun cleanConfig(
+        packageName: String,
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(packageName.isNotBlank()) { "PackageName cannot be blank" }
+            if (!RootAccess.isGranted() && !RootAccess.request()) {
+                throw SecurityException("Root access is required to clean DexForge task config")
+            }
+            injector.clean(packageName = packageName).getOrThrow()
         }
     }
 
@@ -142,6 +160,7 @@ public class TaskCoordinator(
                     } else {
                         logD("[Step 2/6] Package $packageName already in no-dexopt list")
                     }
+                    PolicyManager.resetCompilerFilterToVerify(packageName)
                 }.onFailure { err ->
                     logW("[Step 2/6] Failed to configure no-dexopt policy (proceeding anyway): ${err.message}")
                 }
