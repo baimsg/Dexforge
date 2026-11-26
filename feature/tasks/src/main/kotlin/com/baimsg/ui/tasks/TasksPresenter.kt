@@ -20,6 +20,7 @@ import com.baimsg.ui.UiMessage
 import com.baimsg.ui.routing.TaskConfigScreen
 import com.baimsg.ui.routing.TaskMonitorScreen
 import com.baimsg.ui.routing.TasksScreen
+import com.baimsg.ui.tasks.hud.TaskFloatingHudController
 import com.baimsg.ui.tasks.strings.TasksStrings
 import com.baimsg.ui.wrapEventSink
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -48,6 +49,7 @@ public fun TasksPresenter(
     coordinator: TaskCoordinator,
     appDataRepository: AppDataRepository,
     environmentRepository: EnvironmentRepository,
+    floatingHudController: TaskFloatingHudController,
     navigator: Navigator,
 ): TasksUiState {
     val appsByPackage by remember(appDataRepository) {
@@ -162,6 +164,12 @@ public fun TasksPresenter(
                                 val taskDir = DexforgePaths.taskDir(
                                     record.config.output.root,
                                     record.config.task.id,
+                                )
+                                floatingHudController.show(
+                                    packageName = pkg,
+                                    packageLabel = label,
+                                    taskId = record.config.task.id,
+                                    taskDir = taskDir,
                                 )
                                 navigator.goTo(
                                     TaskMonitorScreen(
@@ -280,6 +288,15 @@ public fun TasksPresenter(
                         try {
                             coordinator.resumeTask(record.packageName)
                                 .onSuccess {
+                                    val label = appsByPackage[record.packageName]?.packageLabel
+                                        ?.ifBlank { record.packageName }
+                                        ?: record.packageName
+                                    floatingHudController.show(
+                                        packageName = record.packageName,
+                                        packageLabel = label,
+                                        taskId = record.taskId,
+                                        taskDir = record.taskDir,
+                                    )
                                     messages.add(
                                         UiMessage.Success(
                                             message = taskResumedTemplate.replace("%s", record.packageName),

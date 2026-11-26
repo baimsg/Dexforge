@@ -15,6 +15,7 @@ import com.baimsg.data.task.TaskObserver
 import com.baimsg.ui.UiMessage
 import com.baimsg.ui.routing.TaskConfigScreen
 import com.baimsg.ui.routing.TaskMonitorScreen
+import com.baimsg.ui.tasks.hud.TaskFloatingHudController
 import com.baimsg.ui.tasks.monitor.strings.TaskStrings
 import com.baimsg.ui.wrapEventSink
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -41,9 +42,11 @@ public fun TaskMonitorPresenter(
     coordinator: TaskCoordinator,
     observer: TaskObserver,
     environmentRepository: EnvironmentRepository,
+    floatingHudController: TaskFloatingHudController,
     navigator: Navigator,
 ): TaskMonitorUiState {
     var observeGeneration by remember { mutableIntStateOf(0) }
+    val isFloatingHudShowing by floatingHudController.isShowing.collectAsState()
 
     // 状态流订阅：持续观测底层协议快照，支持在断点续跑后重新激活流
     val snapshot by remember(screen.taskDir, screen.packageName, observeGeneration) {
@@ -73,6 +76,19 @@ public fun TaskMonitorPresenter(
 
             TaskMonitorUiEvent.OpenConfig -> {
                 navigator.goTo(TaskConfigScreen(packageName = screen.packageName))
+            }
+
+            TaskMonitorUiEvent.ToggleFloatingHud -> {
+                if (isFloatingHudShowing) {
+                    floatingHudController.dismiss()
+                } else {
+                    floatingHudController.show(
+                        packageName = screen.packageName,
+                        packageLabel = screen.packageLabel,
+                        taskId = screen.taskId,
+                        taskDir = screen.taskDir,
+                    )
+                }
             }
 
             TaskMonitorUiEvent.StopTask -> {
@@ -114,6 +130,12 @@ public fun TaskMonitorPresenter(
                                 .onSuccess {
                                     isStoppedByUser = false
                                     observeGeneration++
+                                    floatingHudController.show(
+                                        packageName = screen.packageName,
+                                        packageLabel = screen.packageLabel,
+                                        taskId = screen.taskId,
+                                        taskDir = screen.taskDir,
+                                    )
                                     messages.add(UiMessage.Success(message = resumeSuccessMsg))
                                 }
                                 .onFailure { error ->
@@ -189,6 +211,7 @@ public fun TaskMonitorPresenter(
         isResuming = isResuming,
         isExporting = isExporting,
         isStoppedByUser = isStoppedByUser,
+        isFloatingHudShowing = isFloatingHudShowing,
         messages = messages.toList(),
         eventSink = wrapEventSink(eventSink),
     )

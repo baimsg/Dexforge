@@ -51,6 +51,10 @@ public data class TaskMonitorUiState(
      */
     public val isStoppedByUser: Boolean = false,
     /**
+     * 全局悬浮监控小窗当前是否正在显示
+     */
+    public val isFloatingHudShowing: Boolean = false,
+    /**
      * 界面内通过 [com.baimsg.ui.UiMessageToaster] 呈现的 Toast 消息列表
      */
     public val messages: List<UiMessage> = emptyList(),
@@ -73,6 +77,11 @@ public sealed interface TaskMonitorUiEvent : CircuitUiEvent {
      * 点击顶部「配置」按钮，跳转至该应用的脱壳任务配置页
      */
     public data object OpenConfig : TaskMonitorUiEvent
+
+    /**
+     * 点击顶部「小窗」按钮，开启或关闭全局悬浮监控小窗
+     */
+    public data object ToggleFloatingHud : TaskMonitorUiEvent
 
     /**
      * 点击强制停止当前脱壳任务进程并清理私有目录配置

@@ -12,6 +12,8 @@ import com.baimsg.common.strings.StringsBindings
 internal sealed class TaskStrings : Strings<TaskStrings>(Bindings) {
     data object Back : TaskStrings()
     data object OpenTaskConfig : TaskStrings()
+    data object ShowFloatingHud : TaskStrings()
+    data object HideFloatingHud : TaskStrings()
     data object StopTask : TaskStrings()
     data object StoppingTask : TaskStrings()
     data object ResumeTask : TaskStrings()
@@ -104,6 +106,8 @@ internal sealed class TaskStrings : Strings<TaskStrings>(Bindings) {
             when (item) {
                 Back -> "返回"
                 OpenTaskConfig -> "配置"
+                ShowFloatingHud -> "小窗"
+                HideFloatingHud -> "关小窗"
                 StopTask -> "停止任务"
                 StoppingTask -> "停止中..."
                 ResumeTask -> "继续任务"
@@ -193,6 +197,8 @@ internal sealed class TaskStrings : Strings<TaskStrings>(Bindings) {
             when (item) {
                 Back -> "返回"
                 OpenTaskConfig -> "配置"
+                ShowFloatingHud -> "小窗"
+                HideFloatingHud -> "關小窗"
                 StopTask -> "停止任務"
                 StoppingTask -> "停止中..."
                 ResumeTask -> "繼續任務"
@@ -282,6 +288,8 @@ internal sealed class TaskStrings : Strings<TaskStrings>(Bindings) {
             when (item) {
                 Back -> "Back"
                 OpenTaskConfig -> "Config"
+                ShowFloatingHud -> "HUD"
+                HideFloatingHud -> "Hide HUD"
                 StopTask -> "Stop Task"
                 StoppingTask -> "Stopping..."
                 ResumeTask -> "Resume Task"

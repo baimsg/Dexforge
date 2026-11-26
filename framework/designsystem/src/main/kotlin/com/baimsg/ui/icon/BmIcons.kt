@@ -116,6 +116,7 @@ public object BmIcons {
     public val Pause: ImageVector = Icons.Rounded.Pause
     public val Stop: ImageVector = Icons.Rounded.Stop
     public val CloseFullscreen: ImageVector = Icons.Outlined.CloseFullscreen
+    public val OpenInFull: ImageVector = Icons.Outlined.OpenInFull
     public val BatterySaver: ImageVector = Icons.Default.BatterySaver
 
 

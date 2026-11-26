@@ -20,6 +20,7 @@ import com.baimsg.ui.UiMessage
 import com.baimsg.ui.routing.TaskConfigScreen
 import com.baimsg.ui.routing.TaskMonitorScreen
 import com.baimsg.ui.tasks.config.strings.TaskConfigStrings
+import com.baimsg.ui.tasks.hud.TaskFloatingHudController
 import com.baimsg.ui.wrapEventSink
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
@@ -44,6 +45,7 @@ public fun TaskConfigPresenter(
     observerAppDetails: ObserverAppDetails,
     environmentRepository: EnvironmentRepository,
     coordinator: TaskCoordinator,
+    floatingHudController: TaskFloatingHudController,
     navigator: Navigator,
 ): TaskConfigUiState {
     val app by observerAppDetails.flow.collectAsState(initial = null)
@@ -236,6 +238,12 @@ public fun TaskConfigPresenter(
                                 runCatching { environmentRepository.refreshRuntimeStats() }
                             }
                             val taskDir = DexforgePaths.taskDir(event.config.output.root, event.config.task.id)
+                            floatingHudController.show(
+                                packageName = pkg,
+                                packageLabel = packageLabel,
+                                taskId = event.config.task.id,
+                                taskDir = taskDir,
+                            )
                             navigator.pop()
                             navigator.goTo(
                                 TaskMonitorScreen(

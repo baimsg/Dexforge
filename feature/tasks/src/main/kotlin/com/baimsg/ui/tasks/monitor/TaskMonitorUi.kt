@@ -157,9 +157,38 @@ public fun TaskMonitorUi(
                 },
                 actions = {
                     FilledTonalButton(
+                        onClick = { state.eventSink(TaskMonitorUiEvent.ToggleFloatingHud) },
+                        shape = 10.dp.roundedShape,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                        modifier = Modifier
+                            .padding(end = 6.dp)
+                            .height(34.dp),
+                    ) {
+                        Icon(
+                            imageVector = if (state.isFloatingHudShowing) {
+                                BmIcons.CloseFullscreen
+                            } else {
+                                BmIcons.OpenInFull
+                            },
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = if (state.isFloatingHudShowing) {
+                                TaskStrings.HideFloatingHud.asString()
+                            } else {
+                                TaskStrings.ShowFloatingHud.asString()
+                            },
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+
+                    FilledTonalButton(
                         onClick = { state.eventSink(TaskMonitorUiEvent.OpenConfig) },
                         shape = 10.dp.roundedShape,
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
                         modifier = Modifier
                             .padding(end = 8.dp)
                             .height(34.dp),
@@ -167,9 +196,9 @@ public fun TaskMonitorUi(
                         Icon(
                             imageVector = BmIcons.Settings,
                             contentDescription = null,
-                            modifier = Modifier.size(15.dp),
+                            modifier = Modifier.size(14.dp),
                         )
-                        Spacer(modifier = Modifier.width(5.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = TaskStrings.OpenTaskConfig.asString(),
                             style = MaterialTheme.typography.labelLarge,
