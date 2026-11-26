@@ -24,7 +24,7 @@ public class Toast(
     public val icon: Any? = null,
     public val action: Any? = null,
     public val type: ToastType = ToastType.Normal,
-    public val duration: Duration = ToasterDefaults.DurationDefault,
+    public val duration: Duration = ToasterDefaults.DurationShort,
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true

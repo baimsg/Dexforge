@@ -84,7 +84,7 @@ public class ToasterState(
         icon: Any? = null,
         action: Any? = null,
         type: ToastType = ToastType.Normal,
-        duration: Duration = ToasterDefaults.DurationDefault,
+        duration: Duration = ToasterDefaults.DurationShort,
     ): Toast {
         val toast = Toast(
             id = id,
