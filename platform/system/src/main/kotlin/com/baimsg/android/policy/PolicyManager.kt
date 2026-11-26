@@ -126,6 +126,22 @@ public object PolicyManager {
     }
 
     /**
+     * 通过 Root `appops` 自动静默授予指定包名 `SYSTEM_ALERT_WINDOW`（显示在其他应用上层）权限。
+     *
+     * @param packageName 宿主应用包名
+     * @return 操作结果
+     */
+    public suspend fun grantOverlayPermission(packageName: String): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(packageName.isNotBlank()) { "PackageName cannot be blank" }
+            val result = Shell.cmd("appops set '$packageName' SYSTEM_ALERT_WINDOW allow").exec()
+            if (!result.isSuccess) {
+                throw IllegalStateException("Failed to grant overlay permission for $packageName: ${result.err.joinToString("\n")}")
+            }
+        }
+    }
+
+    /**
      * 内部辅助方法：格式化并安全持久化包名集合至策略文件。
      */
     private suspend fun writePackagesList(packages: Set<String>): Result<Unit> = runCatching {

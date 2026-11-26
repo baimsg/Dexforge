@@ -471,6 +471,21 @@ public class TaskCoordinator(
     }
 
     /**
+     * 通过 Root `appops` 确保宿主应用拥有 `SYSTEM_ALERT_WINDOW` 悬浮窗权限，无需用户手动跳转系统设置。
+     *
+     * @param hostPackageName 宿主应用包名
+     */
+    public suspend fun ensureOverlayPermission(hostPackageName: String): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(hostPackageName.isNotBlank()) { "HostPackageName cannot be blank" }
+            if (!RootAccess.isGranted() && !RootAccess.request()) {
+                throw SecurityException("Root access is required to auto-grant overlay permission")
+            }
+            PolicyManager.grantOverlayPermission(hostPackageName).getOrThrow()
+        }
+    }
+
+    /**
      * 批量删除给定的历史任务目录列表。
      */
     public suspend fun deleteTaskRecords(taskDirs: List<String>): Result<Int> = withContext(Dispatchers.IO) {
