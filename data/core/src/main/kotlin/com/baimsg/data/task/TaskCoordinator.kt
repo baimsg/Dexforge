@@ -8,13 +8,69 @@ import com.baimsg.common.ktx.log.logD
 import com.baimsg.common.ktx.log.logE
 import com.baimsg.common.ktx.log.logI
 import com.baimsg.common.ktx.log.logW
+import com.baimsg.model.task.ManifestActiveStage
+import com.baimsg.model.task.ManifestStatus
 import com.baimsg.model.task.TaskConfig
+import com.baimsg.model.task.TaskManifest
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+
+/**
+ * 已注入到目标应用沙箱的待命/生效任务配置快照。
+ */
+public data class InjectedConfigRecord(
+    public val packageName: String,
+    public val configPath: String,
+    public val config: TaskConfig,
+    public val processPid: Int?,
+    public val hasMatchingTaskDir: Boolean,
+)
+
+/**
+ * 单个任务输出目录（`tasks/<task_id>`）的聚合摘要记录。
+ */
+public data class TaskRecordSummary(
+    public val taskId: String,
+    public val packageName: String,
+    public val taskDir: String,
+    public val manifest: TaskManifest?,
+    public val hasCheckpoint: Boolean,
+    public val processPid: Int?,
+    public val hasActiveConfig: Boolean,
+    public val exportedDexCount: Int,
+    public val exportDir: String,
+    public val updatedAtMs: Long,
+) {
+    public val status: ManifestStatus
+        get() = manifest?.statusEnum ?: ManifestStatus.UNKNOWN
+
+    public val activeStage: ManifestActiveStage
+        get() = manifest?.activeStageEnum ?: ManifestActiveStage.UNKNOWN
+
+    public val isTerminal: Boolean
+        get() = status == ManifestStatus.COMPLETED ||
+            status == ManifestStatus.FAILED ||
+            activeStage == ManifestActiveStage.DONE
+
+    public val isRunning: Boolean
+        get() = !isTerminal && processPid != null && status == ManifestStatus.RUNNING
+
+    public val isPausedOrResumable: Boolean
+        get() = !isTerminal && (status == ManifestStatus.PAUSED || (processPid == null && manifest != null))
+}
+
+/**
+ * 任务中心全量扫描快照（包含已注入配置列表与历史/运行中任务记录列表）。
+ */
+public data class TaskCenterOverview(
+    public val injectedConfigs: List<InjectedConfigRecord> = emptyList(),
+    public val taskRecords: List<TaskRecordSummary> = emptyList(),
+)
 
 /**
  * DexForge 任务编排与生命周期总协调器（Task Coordinator）。
@@ -35,6 +91,11 @@ public class TaskCoordinator(
     private val injector: TaskConfigInjector,
     private val observer: TaskObserver,
 ) {
+    private val lenientJson: Json = Json {
+        encodeDefaults = true
+        isLenient = true
+        ignoreUnknownKeys = true
+    }
 
     /**
      * 读取目标应用私有目录中当前已保存的任务配置（若不存在则返回 null）。
@@ -295,5 +356,155 @@ public class TaskCoordinator(
             // 查询目标目录中已复制出来的所有 DEX 绝对路径
             RootFileUtils.listFiles("$destinationDir/*.dex").getOrDefault(emptyList())
         }
+    }
+
+    /**
+     * 扫描全设备当前已注入的任务配置与所有已生成的任务目录（供任务中心统一展示与调度）。
+     */
+    public suspend fun scanTaskCenterOverview(): Result<TaskCenterOverview> = withContext(Dispatchers.IO) {
+        runCatching {
+            if (!RootAccess.isGranted() && !RootAccess.request()) {
+                return@runCatching TaskCenterOverview()
+            }
+
+            // 1. 扫描所有已注入的 config.json（包含应用沙箱与回退目录）
+            val configPaths = RootFileUtils.listFiles(
+                "${DexforgePaths.INJECTED_CONFIG_GLOB} /data/local/tmp/dexforge/*.json",
+            ).getOrDefault(emptyList())
+
+            val parsedConfigsByPkg = linkedMapOf<String, Pair<String, TaskConfig>>()
+            for (path in configPaths) {
+                val pkg = extractPackageFromConfigPath(path) ?: continue
+                if (pkg in parsedConfigsByPkg) continue
+                val content = RootFileUtils.readText(path).getOrNull()?.takeIf { it.isNotBlank() } ?: continue
+                val parsed = runCatching { lenientJson.decodeFromString<TaskConfig>(content) }.getOrNull() ?: continue
+                parsedConfigsByPkg[pkg] = path to parsed
+            }
+
+            // 2. 扫描所有任务输出目录
+            val taskDirPaths = RootFileUtils.listFiles(
+                "${DexforgePaths.ALL_TASK_DIRS_GLOB} /data/local/tmp/dexforge-output/tasks/task_*",
+            ).getOrDefault(emptyList()).distinct()
+
+            // 3. 收集涉及的所有包名并一次性缓存进程 PID
+            val allPackages = mutableSetOf<String>()
+            allPackages.addAll(parsedConfigsByPkg.keys)
+            val taskMetaList = mutableListOf<Triple<String, String, String>>() // (taskDir, pkg, taskId)
+            for (taskDir in taskDirPaths) {
+                val taskId = taskDir.substringAfterLast('/').takeIf { it.startsWith("task_") } ?: continue
+                val pkg = extractPackageFromTaskDir(taskDir) ?: continue
+                allPackages.add(pkg)
+                taskMetaList.add(Triple(taskDir, pkg, taskId))
+            }
+
+            val pidByPackage = allPackages.associateWith { pkg ->
+                if (pkg.isNotBlank()) ProcessController.getPid(pkg).getOrNull() else null
+            }
+
+            val existingTaskKeys = taskMetaList.map { (_, pkg, taskId) -> "$pkg::$taskId" }.toSet()
+
+            // 4. 构建每个任务输出目录的摘要记录
+            val taskRecords = taskMetaList.map { (taskDir, pkg, taskId) ->
+                val manifestContent = RootFileUtils.readText("$taskDir/manifest.json")
+                    .getOrNull()
+                    ?.takeIf { it.isNotBlank() }
+                val manifest = manifestContent?.let { raw ->
+                    runCatching { lenientJson.decodeFromString<TaskManifest>(raw) }.getOrNull()
+                }
+                val hasCheckpoint = RootFileUtils.exists("$taskDir/checkpoint.json")
+                val exportDir = DexforgePaths.exportDir(taskId)
+                val exportedDexCount = RootFileUtils.listFiles("$exportDir/*.dex")
+                    .getOrDefault(emptyList())
+                    .size
+
+                val fallbackTimestamp = taskId.removePrefix("task_").toLongOrNull() ?: 0L
+                val updatedAtMs = manifest?.updatedAtMs?.takeIf { it > 0L } ?: fallbackTimestamp
+
+                TaskRecordSummary(
+                    taskId = taskId,
+                    packageName = pkg,
+                    taskDir = taskDir,
+                    manifest = manifest,
+                    hasCheckpoint = hasCheckpoint,
+                    processPid = pidByPackage[pkg],
+                    hasActiveConfig = pkg in parsedConfigsByPkg,
+                    exportedDexCount = exportedDexCount,
+                    exportDir = exportDir,
+                    updatedAtMs = updatedAtMs,
+                )
+            }.sortedWith(
+                compareByDescending<TaskRecordSummary> { it.isRunning }
+                    .thenByDescending { it.isPausedOrResumable }
+                    .thenByDescending { it.updatedAtMs },
+            )
+
+            // 5. 构建已注入配置列表
+            val injectedConfigs = parsedConfigsByPkg.map { (pkg, pair) ->
+                val (configPath, config) = pair
+                InjectedConfigRecord(
+                    packageName = pkg,
+                    configPath = configPath,
+                    config = config,
+                    processPid = pidByPackage[pkg],
+                    hasMatchingTaskDir = "$pkg::${config.task.id}" in existingTaskKeys,
+                )
+            }
+
+            TaskCenterOverview(
+                injectedConfigs = injectedConfigs,
+                taskRecords = taskRecords,
+            )
+        }
+    }
+
+    /**
+     * 删除指定的单个历史任务输出目录。
+     */
+    public suspend fun deleteTaskRecord(taskDir: String): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(taskDir.isNotBlank()) { "TaskDir cannot be blank" }
+            if (!RootAccess.isGranted() && !RootAccess.request()) {
+                throw SecurityException("Root access is required to delete task record")
+            }
+            RootFileUtils.delete(taskDir).getOrThrow()
+        }
+    }
+
+    /**
+     * 批量删除给定的历史任务目录列表。
+     */
+    public suspend fun deleteTaskRecords(taskDirs: List<String>): Result<Int> = withContext(Dispatchers.IO) {
+        runCatching {
+            val validDirs = taskDirs.filter { it.isNotBlank() }
+            if (validDirs.isEmpty()) return@runCatching 0
+            if (!RootAccess.isGranted() && !RootAccess.request()) {
+                throw SecurityException("Root access is required to delete task records")
+            }
+            RootFileUtils.deleteGlob(*validDirs.map { "'$it'" }.toTypedArray()).getOrThrow()
+            validDirs.size
+        }
+    }
+
+    private fun extractPackageFromConfigPath(path: String): String? {
+        if (path.startsWith("/data/data/")) {
+            return path.removePrefix("/data/data/").substringBefore('/').takeIf { it.isNotBlank() }
+        }
+        if (path.startsWith("/data/user/0/")) {
+            return path.removePrefix("/data/user/0/").substringBefore('/').takeIf { it.isNotBlank() }
+        }
+        if (path.startsWith("/data/local/tmp/dexforge/") && path.endsWith(".json")) {
+            return path.removePrefix("/data/local/tmp/dexforge/").removeSuffix(".json").takeIf { it.isNotBlank() }
+        }
+        return null
+    }
+
+    private fun extractPackageFromTaskDir(taskDir: String): String? {
+        if (taskDir.startsWith("/data/data/")) {
+            return taskDir.removePrefix("/data/data/").substringBefore('/').takeIf { it.isNotBlank() }
+        }
+        if (taskDir.startsWith("/data/user/0/")) {
+            return taskDir.removePrefix("/data/user/0/").substringBefore('/').takeIf { it.isNotBlank() }
+        }
+        return null
     }
 }
